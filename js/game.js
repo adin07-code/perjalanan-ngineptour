@@ -66,6 +66,9 @@ window.RPG.Game = (function () {
     btnContinue: document.getElementById('btn-continue'),
     btnTitleHelp: document.getElementById('btn-title-help'),
     btnDeleteSave: document.getElementById('btn-delete-save'),
+    btnExitGame: document.getElementById('btn-exit-game'),
+    exitScreen: document.getElementById('exit-screen'),
+    btnReenterGame: document.getElementById('btn-reenter-game'),
     btnAudio: document.getElementById('btn-audio'),
     btnMenu: document.getElementById('btn-menu'),
     btnHelp: document.getElementById('btn-help'),
@@ -914,6 +917,7 @@ window.RPG.Game = (function () {
             <button id="btn-save-now" class="action-small-btn">💾 SIMPAN</button>
             <button id="btn-delete-save-menu" class="action-small-btn btn-danger" ${savedExists ? '' : 'disabled'}>🗑 HAPUS SIMPANAN</button>
             <button id="btn-back-title" class="action-small-btn" style="background:#4a3569;">🏠 LAYAR UTAMA</button>
+            <button id="btn-exit-menu" class="action-small-btn" style="background:#3a3f5c;">🚪 KELUAR GAME</button>
           </div>
           <div id="save-status-msg" style="color:#54f09d; min-height:22px;"></div>
         </div>
@@ -965,6 +969,11 @@ window.RPG.Game = (function () {
       document.getElementById('btn-back-title').addEventListener('click', () => {
         closePauseMenu();
         returnToTitle();
+      });
+
+      document.getElementById('btn-exit-menu').addEventListener('click', () => {
+        closePauseMenu();
+        exitGame();
       });
     }
   }
@@ -1078,6 +1087,7 @@ window.RPG.Game = (function () {
     mode = 'title';
     els.exploreHud.classList.add('hidden');
     els.endScreen.classList.add('hidden');
+    if (els.exitScreen) els.exitScreen.classList.add('hidden');
     els.dialogBox.classList.add('hidden');
     els.helpModal.classList.add('hidden');
     els.pauseMenu.classList.add('hidden');
@@ -1085,6 +1095,37 @@ window.RPG.Game = (function () {
     els.titleScreen.classList.remove('hidden');
     updateContinueButton();
     Audio.playBGM('title');
+  }
+
+  function exitGame() {
+    mode = 'exit';
+    Audio.sfx('cancel');
+    Audio.stopBGM();
+    els.exploreHud.classList.add('hidden');
+    els.titleScreen.classList.add('hidden');
+    els.endScreen.classList.add('hidden');
+    els.dialogBox.classList.add('hidden');
+    els.helpModal.classList.add('hidden');
+    els.pauseMenu.classList.add('hidden');
+    els.shopModal.classList.add('hidden');
+    if (els.exitScreen) els.exitScreen.classList.remove('hidden');
+
+    // Exit fullscreen & unlock orientation cleanly on mobile
+    try {
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
+      }
+      screen.orientation?.unlock?.();
+    } catch {
+      // Ignore unsupported APIs
+    }
+
+    // Attempt to close window (works in installed PWA / popup windows)
+    try {
+      window.close();
+    } catch {
+      // Fallback stays on the clean Goodbye screen
+    }
   }
 
   // ---------- RENDER EXPLORATION WORLD ----------
@@ -1311,6 +1352,8 @@ window.RPG.Game = (function () {
       } else if (mode === 'end') {
         const activeBtn = document.querySelector('#end-screen .menu-choice.active') || els.btnEndReload;
         activeBtn.click();
+      } else if (mode === 'exit') {
+        if (els.btnReenterGame) els.btnReenterGame.click();
       } else if (mode === 'help') {
         closeHelp();
       }
@@ -1404,6 +1447,20 @@ window.RPG.Game = (function () {
         Audio.sfx('cancel');
         if (navigator.vibrate) navigator.vibrate(25);
         showZoneBanner('🗑 SIMPANAN DIHAPUS', 'Data petualangan lama telah dibersihkan.');
+      });
+    }
+
+    if (els.btnExitGame) {
+      els.btnExitGame.addEventListener('click', () => {
+        Audio.unlock();
+        exitGame();
+      });
+    }
+    if (els.btnReenterGame) {
+      els.btnReenterGame.addEventListener('click', () => {
+        Audio.unlock();
+        Audio.sfx('confirm');
+        returnToTitle();
       });
     }
 

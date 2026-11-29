@@ -1625,13 +1625,13 @@ kbd {
 
   .title-menu {
     min-width: 240px;
-    padding: 8px 12px;
-    gap: 5px;
+    padding: 7px 10px;
+    gap: 4px;
   }
 
   .menu-choice {
-    font-size: 8px;
-    padding: 7px 10px;
+    font-size: 7.5px;
+    padding: 6px 9px;
   }
 
   .title-hint {
