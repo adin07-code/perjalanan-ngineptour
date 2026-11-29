@@ -1,0 +1,1418 @@
+/* =========================================================
+   LEGENDA AETHERIA — Main Exploration, UI & Game Loop Engine
+   ========================================================= */
+
+window.RPG = window.RPG || {};
+
+window.RPG.Game = (function () {
+  const Audio = window.RPG.Audio;
+  const Sprites = window.RPG.Sprites;
+  const Data = window.RPG.Data;
+  const Maps = window.RPG.Maps;
+  const Battle = window.RPG.Battle;
+
+  const TILE = 48; // 16px pixel-art scaled 3x
+  const SAVE_KEY = 'legenda_aetheria_save_v1';
+
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  // Game modes: 'title' | 'explore' | 'dialog' | 'battle' | 'pause' | 'shop' | 'help' | 'end'
+  let mode = 'title';
+  let prevModeBeforeHelp = 'title';
+  let frameTick = 0;
+
+  // Player & World State
+  let state = null;
+  let currentMap = null;
+  let stepGrace = 0;
+
+  // Smooth tile movement interpolation
+  const move = {
+    active: false,
+    fromX: 0,
+    fromY: 0,
+    toX: 0,
+    toY: 0,
+    progress: 0,
+    speed: 0.14
+  };
+
+  // Input state
+  const keys = { up: false, down: false, left: false, right: false };
+
+  // Dialog state
+  let dialogQueue = [];
+  let dialogCurrent = null;
+  let dialogCharIndex = 0;
+  let dialogTypeTimer = 0;
+  let dialogOnComplete = null;
+  let dialogChoices = null;
+
+  // Shop state
+  let shopMode = 'buy';
+
+  // Pause tab state
+  let pauseTab = 'status';
+
+  // Zone banner timer
+  let zoneBannerTimer = null;
+
+  // DOM Elements
+  const els = {
+    titleScreen: document.getElementById('title-screen'),
+    btnNewGame: document.getElementById('btn-new-game'),
+    btnContinue: document.getElementById('btn-continue'),
+    btnTitleHelp: document.getElementById('btn-title-help'),
+    btnAudio: document.getElementById('btn-audio'),
+    btnMenu: document.getElementById('btn-menu'),
+    btnHelp: document.getElementById('btn-help'),
+    btnFullscreen: document.getElementById('btn-fullscreen'),
+    touchDpad: document.getElementById('touch-dpad'),
+    btnMobileMenu: document.getElementById('btn-mobile-menu'),
+    btnMobileSave: document.getElementById('btn-mobile-save'),
+    exploreHud: document.getElementById('explore-hud'),
+    hudName: document.getElementById('hud-name'),
+    hudLv: document.getElementById('hud-lv'),
+    hudHpBar: document.getElementById('hud-hp-bar'),
+    hudHpText: document.getElementById('hud-hp-text'),
+    hudMpBar: document.getElementById('hud-mp-bar'),
+    hudMpText: document.getElementById('hud-mp-text'),
+    hudGold: document.getElementById('hud-gold'),
+    hudExp: document.getElementById('hud-exp'),
+    hudQuestText: document.getElementById('hud-quest-text'),
+    zoneBanner: document.getElementById('zone-banner'),
+    zoneBannerName: document.getElementById('zone-banner-name'),
+    zoneBannerSub: document.getElementById('zone-banner-sub'),
+    dialogBox: document.getElementById('dialog-box'),
+    dialogSpeaker: document.getElementById('dialog-speaker'),
+    dialogText: document.getElementById('dialog-text'),
+    dialogChoices: document.getElementById('dialog-choices'),
+    dialogNext: document.getElementById('dialog-next-indicator'),
+    pauseMenu: document.getElementById('pause-menu'),
+    pauseContent: document.getElementById('pause-content'),
+    btnClosePause: document.getElementById('btn-close-pause'),
+    shopModal: document.getElementById('shop-modal'),
+    shopGold: document.getElementById('shop-gold'),
+    shopList: document.getElementById('shop-list'),
+    shopFeedback: document.getElementById('shop-feedback'),
+    shopTabBuy: document.getElementById('shop-tab-buy'),
+    shopTabSell: document.getElementById('shop-tab-sell'),
+    btnCloseShop: document.getElementById('btn-close-shop'),
+    helpModal: document.getElementById('help-modal'),
+    btnCloseHelp: document.getElementById('btn-close-help'),
+    endScreen: document.getElementById('end-screen'),
+    endIcon: document.getElementById('end-icon'),
+    endTitle: document.getElementById('end-title'),
+    endDesc: document.getElementById('end-desc'),
+    endStats: document.getElementById('end-stats'),
+    btnEndReload: document.getElementById('btn-end-reload'),
+    btnEndTitle: document.getElementById('btn-end-title'),
+    screenFx: document.getElementById('screen-fx')
+  };
+
+  function createFreshState() {
+    return {
+      hero: {
+        name: 'Kael',
+        lv: 1,
+        hp: 65,
+        maxHp: 65,
+        mp: 24,
+        maxMp: 24,
+        atk: 11,
+        def: 6,
+        exp: 0,
+        nextExp: 30,
+        gold: 60,
+        weapon: 'wooden_sword',
+        armor: 'traveler_tunic',
+        inventory: {
+          potion: 3,
+          ether: 1
+        },
+        defeatedCount: 0,
+        steps: 0
+      },
+      mapId: 'desa_eldoria',
+      x: 9,
+      y: 10,
+      dir: 'up',
+      questId: 'talk_elder',
+      openedChests: {},
+      flags: {}
+    };
+  }
+
+  function hasSave() {
+    try {
+      return !!localStorage.getItem(SAVE_KEY);
+    } catch {
+      return false;
+    }
+  }
+
+  function saveGame() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      updateContinueButton();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function loadGame() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      state = JSON.parse(raw);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function updateContinueButton() {
+    els.btnContinue.disabled = !hasSave();
+  }
+
+  // ---------- SCREEN FX ----------
+  function flashScreen(color = '#ffffff', duration = 260) {
+    els.screenFx.style.background = color;
+    els.screenFx.style.opacity = '0.9';
+    setTimeout(() => {
+      els.screenFx.style.opacity = '0';
+    }, duration);
+  }
+
+  function showZoneBanner(name, sub) {
+    els.zoneBannerName.textContent = name;
+    els.zoneBannerSub.textContent = sub || '';
+    els.zoneBanner.classList.remove('hidden');
+    if (zoneBannerTimer) clearTimeout(zoneBannerTimer);
+    zoneBannerTimer = setTimeout(() => {
+      els.zoneBanner.classList.add('hidden');
+    }, 2600);
+  }
+
+  // ---------- START / LOAD FLOW ----------
+  function startNewGame() {
+    Audio.unlock();
+    Audio.sfx('confirm');
+    state = createFreshState();
+    saveGame();
+    enterWorld(true);
+  }
+
+  function continueGame() {
+    Audio.unlock();
+    if (!loadGame()) return;
+    Audio.sfx('confirm');
+    enterWorld(false);
+  }
+
+  function enterWorld(isIntro) {
+    els.titleScreen.classList.add('hidden');
+    els.endScreen.classList.add('hidden');
+    els.exploreHud.classList.remove('hidden');
+    mode = 'explore';
+    loadMap(state.mapId, state.x, state.y, state.dir, false);
+    updateExploreHUD();
+
+    if (isIntro) {
+      openDialog(
+        [
+          {
+            speaker: 'Narasi',
+            text: 'Kegelapan mulai menyelimuti Kerajaan Aetheria sejak Raja Iblis Malakor bangkit di utara.'
+          },
+          {
+            speaker: 'Narasi',
+            text: 'Sebagai ksatria muda dari Desa Eldoria, temuilah Tetua Aldric di dekat air mancur untuk memulai misimu!'
+          }
+        ],
+        null
+      );
+    }
+  }
+
+  function loadMap(mapId, x, y, dir, playTransition = true) {
+    currentMap = Maps.getMap(mapId);
+    state.mapId = mapId;
+    state.x = x;
+    state.y = y;
+    state.dir = dir || 'down';
+    move.active = false;
+    stepGrace = 4;
+
+    if (playTransition) {
+      flashScreen('#000000', 220);
+      Audio.sfx('portal');
+    }
+
+    Audio.playBGM(currentMap.bgm);
+    showZoneBanner(currentMap.name, currentMap.subtitle);
+  }
+
+  // ---------- HUD UPDATE ----------
+  function updateExploreHUD() {
+    if (!state) return;
+    const h = state.hero;
+    els.hudName.textContent = h.name;
+    els.hudLv.textContent = `LV ${h.lv}`;
+    const hpPct = Math.max(0, (h.hp / h.maxHp) * 100);
+    const mpPct = Math.max(0, (h.mp / h.maxMp) * 100);
+    els.hudHpBar.style.width = `${hpPct}%`;
+    els.hudHpBar.classList.toggle('low', hpPct < 30);
+    els.hudHpText.textContent = `${h.hp}/${h.maxHp}`;
+    els.hudMpBar.style.width = `${mpPct}%`;
+    els.hudMpText.textContent = `${h.mp}/${h.maxMp}`;
+    els.hudGold.textContent = `🪙 ${h.gold} G`;
+    els.hudExp.textContent = `EXP ${h.exp}/${h.nextExp}`;
+
+    const q = Data.QUESTS.find((qObj) => qObj.id === state.questId) || Data.QUESTS[0];
+    els.hudQuestText.textContent = q.short;
+  }
+
+  // ---------- DIALOG SYSTEM ----------
+  function openDialog(entries, onComplete, choices = null) {
+    mode = 'dialog';
+    dialogQueue = entries.map((e) => (typeof e === 'string' ? { speaker: '', text: e } : e));
+    dialogOnComplete = onComplete;
+    dialogChoices = choices;
+    els.dialogBox.classList.remove('hidden');
+    els.dialogChoices.classList.add('hidden');
+    els.dialogChoices.innerHTML = '';
+    nextDialogLine();
+  }
+
+  function nextDialogLine() {
+    if (dialogQueue.length === 0) {
+      if (dialogChoices && dialogChoices.length > 0) {
+        renderDialogChoices();
+        return;
+      }
+      closeDialog();
+      return;
+    }
+    dialogCurrent = dialogQueue.shift();
+    dialogCharIndex = 0;
+    dialogTypeTimer = 0;
+
+    if (dialogCurrent.speaker) {
+      els.dialogSpeaker.textContent = dialogCurrent.speaker;
+      els.dialogSpeaker.classList.remove('hidden');
+    } else {
+      els.dialogSpeaker.classList.add('hidden');
+    }
+    els.dialogText.textContent = '';
+    els.dialogNext.classList.add('hidden');
+  }
+
+  function renderDialogChoices() {
+    els.dialogNext.classList.add('hidden');
+    els.dialogChoices.classList.remove('hidden');
+    els.dialogChoices.innerHTML = '';
+    dialogChoices.forEach((ch, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'dialog-choice-btn' + (idx === 0 ? ' selected' : '');
+      btn.textContent = ch.label;
+      btn.addEventListener('click', () => {
+        Audio.sfx('confirm');
+        const action = ch.action;
+        dialogChoices = null;
+        closeDialog(false);
+        if (action) action();
+      });
+      els.dialogChoices.appendChild(btn);
+    });
+  }
+
+  function advanceDialog() {
+    if (mode !== 'dialog') return;
+    if (!dialogCurrent) return;
+    // If waiting for choice click, ignore enter or pick first
+    if (!els.dialogChoices.classList.contains('hidden')) return;
+
+    if (dialogCharIndex < dialogCurrent.text.length) {
+      dialogCharIndex = dialogCurrent.text.length;
+      els.dialogText.textContent = dialogCurrent.text;
+      if (dialogQueue.length === 0 && dialogChoices) {
+        renderDialogChoices();
+      } else {
+        els.dialogNext.classList.remove('hidden');
+      }
+    } else {
+      Audio.sfx('select');
+      nextDialogLine();
+    }
+  }
+
+  function closeDialog(runCallback = true) {
+    els.dialogBox.classList.add('hidden');
+    els.dialogChoices.classList.add('hidden');
+    dialogCurrent = null;
+    dialogQueue = [];
+    mode = 'explore';
+    const cb = dialogOnComplete;
+    dialogOnComplete = null;
+    if (runCallback && cb) cb();
+  }
+
+  // ---------- INTERACTION SYSTEM ----------
+  function getFacingTile() {
+    const offsets = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+    const [dx, dy] = offsets[state.dir] || [0, 1];
+    return { x: state.x + dx, y: state.y + dy };
+  }
+
+  function getActiveNPCs() {
+    if (!currentMap) return [];
+    return (currentMap.npcs || []).filter((n) => {
+      if (n.flagRequiredAbsent && state.flags[n.flagRequiredAbsent]) return false;
+      return true;
+    });
+  }
+
+  function interact() {
+    if (mode === 'dialog') {
+      advanceDialog();
+      return;
+    }
+    if (mode !== 'explore' || move.active) return;
+
+    const target = getFacingTile();
+
+    // 1. Check NPCs
+    const npc = getActiveNPCs().find((n) => n.x === target.x && n.y === target.y);
+    if (npc) {
+      Audio.sfx('select');
+      handleNPC(npc);
+      return;
+    }
+
+    // 2. Check Chests
+    const chest = (currentMap.chests || []).find((c) => c.x === target.x && c.y === target.y);
+    if (chest) {
+      if (state.openedChests[chest.id]) {
+        openDialog(['Peti ini sudah kosong.']);
+      } else {
+        state.openedChests[chest.id] = true;
+        Audio.sfx('chest');
+        if (chest.reward.gold) state.hero.gold += chest.reward.gold;
+        if (chest.reward.items) {
+          chest.reward.items.forEach((it) => {
+            addItem(it.id, it.qty);
+          });
+        }
+        updateExploreHUD();
+        openDialog([{ speaker: 'Peti Harta', text: chest.message }]);
+      }
+      return;
+    }
+
+    // 3. Check Shrines
+    const shrine = (currentMap.shrines || []).find((s) => s.x === target.x && s.y === target.y);
+    if (shrine) {
+      Audio.sfx('heal');
+      state.hero.hp = state.hero.maxHp;
+      state.hero.mp = state.hero.maxMp;
+      flashScreen('#80ffdb', 240);
+      updateExploreHUD();
+      openDialog([{ speaker: 'Altar Suci', text: shrine.text }]);
+      return;
+    }
+
+    // 4. Check Signs / Fountain
+    const sign = (currentMap.signs || []).find((s) => s.x === target.x && s.y === target.y);
+    if (sign) {
+      Audio.sfx('select');
+      openDialog([sign.text]);
+      return;
+    }
+  }
+
+  function handleNPC(npc) {
+    if (npc.type === 'elder') {
+      if (state.questId === 'talk_elder') {
+        state.questId = 'get_crystal';
+        addItem('potion', 2);
+        updateExploreHUD();
+        Audio.sfx('chest');
+        openDialog([
+          { speaker: npc.name, text: 'Syukurlah kau datang, Kael! Kegelapan dari utara semakin menguat setiap hari.' },
+          { speaker: npc.name, text: 'Raja Iblis Malakor menyegel gerbang kastilnya. Hanya Kristal Cahaya yang dapat membuka segel itu.' },
+          { speaker: npc.name, text: 'Pergilah ke Hutan Zamrud di utara, lalu seberangi jembatan ke timur menuju Gua Kristal!' },
+          { speaker: npc.name, text: 'Ambillah 2x Ramuan HP ini sebagai bekal awalmu. Berhati-hatilah dan tingkatkan kekuatanmu!' }
+        ]);
+      } else if (state.questId === 'get_crystal') {
+        openDialog([
+          { speaker: npc.name, text: 'Gua Kristal berada di sebelah timur Hutan Zamrud, menyeberangi jembatan kayu.' },
+          { speaker: npc.name, text: 'Beli senjata dan zirah yang lebih kuat dari Pedagang Bram sebelum masuk ke gua!' }
+        ]);
+      } else if (state.questId === 'defeat_malakor') {
+        openDialog([
+          { speaker: npc.name, text: 'Luar biasa! Kau telah memperoleh Kristal Cahaya!' },
+          { speaker: npc.name, text: 'Kini gerbang Kastil Kegelapan di utara Hutan Zamrud dapat kau buka. Nasib Aetheria ada di tanganmu!' }
+        ]);
+      } else {
+        openDialog([
+          { speaker: npc.name, text: 'Pahlawan Aetheria! Namamu akan dikenang sepanjang masa di Desa Eldoria!' }
+        ]);
+      }
+      return;
+    }
+
+    if (npc.type === 'shop') {
+      openDialog(
+        [{ speaker: npc.name, text: 'Selamat datang di Toko Eldoria! Butuh ramuan, pedang, atau zirah baru?' }],
+        () => openShop()
+      );
+      return;
+    }
+
+    if (npc.type === 'inn') {
+      const cost = 15;
+      openDialog(
+        [{ speaker: npc.name, text: `Selamat datang di Penginapan Cahaya! Ingin beristirahat untuk memulihkan HP & MP penuh seharga ${cost} G?` }],
+        null,
+        [
+          {
+            label: `Ya, Menginap (${cost} G)`,
+            action: () => {
+              if (state.hero.gold < cost) {
+                Audio.sfx('cancel');
+                openDialog([{ speaker: npc.name, text: 'Maaf, emasmu belum cukup. Kumpulkan emas dari monster di hutan dulu ya!' }]);
+              } else {
+                state.hero.gold -= cost;
+                state.hero.hp = state.hero.maxHp;
+                state.hero.mp = state.hero.maxMp;
+                Audio.sfx('inn');
+                flashScreen('#090d24', 550);
+                saveGame();
+                updateExploreHUD();
+                setTimeout(() => {
+                  openDialog([{ speaker: npc.name, text: 'Pagi yang cerah! HP & MP kamu pulih sepenuhnya, dan progresmu otomatis tersimpan!' }]);
+                }, 400);
+              }
+            }
+          },
+          {
+            label: 'Lain kali saja',
+            action: () => {
+              openDialog([{ speaker: npc.name, text: 'Semoga perjalananmu selalu aman, Kael!' }]);
+            }
+          }
+        ]
+      );
+      return;
+    }
+
+    if (npc.type === 'boss') {
+      openDialog(
+        npc.preDialog.map((t) => ({ speaker: npc.name, text: t })),
+        () => triggerBattle(npc.enemyId, npc)
+      );
+      return;
+    }
+
+    // Normal talk NPC
+    openDialog((npc.dialog || ['Halo petualang!']).map((t) => ({ speaker: npc.name, text: t })));
+  }
+
+  // ---------- INVENTORY HELPERS ----------
+  function addItem(itemId, qty = 1) {
+    state.hero.inventory[itemId] = (state.hero.inventory[itemId] || 0) + qty;
+  }
+
+  function hasItem(itemId) {
+    return (state.hero.inventory[itemId] || 0) > 0;
+  }
+
+  function getTotalAtk() {
+    const w = Data.ITEMS[state.hero.weapon];
+    return state.hero.atk + (w ? w.atk : 0);
+  }
+
+  function getTotalDef() {
+    const a = Data.ITEMS[state.hero.armor];
+    return state.hero.def + (a ? a.def : 0);
+  }
+
+  // ---------- MOVEMENT & COLLISION ----------
+  function isBlocked(x, y) {
+    if (!currentMap) return true;
+    const rows = currentMap.layout;
+    if (y < 0 || y >= rows.length || x < 0 || x >= rows[0].length) return true;
+    const ch = rows[y][x];
+    if (Maps.isSolid(ch)) return true;
+
+    // NPCs block movement
+    if (getActiveNPCs().some((n) => n.x === x && n.y === y)) return true;
+
+    // Chests block movement
+    if ((currentMap.chests || []).some((c) => c.x === x && c.y === y)) return true;
+
+    return false;
+  }
+
+  function tryMove(dir) {
+    if (mode !== 'explore' || move.active) return;
+    state.dir = dir;
+    const offsets = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+    const [dx, dy] = offsets[dir];
+    const nx = state.x + dx;
+    const ny = state.y + dy;
+
+    if (isBlocked(nx, ny)) return;
+
+    move.active = true;
+    move.fromX = state.x;
+    move.fromY = state.y;
+    move.toX = nx;
+    move.toY = ny;
+    move.progress = 0;
+  }
+
+  function onStepComplete() {
+    state.x = move.toX;
+    state.y = move.toY;
+    state.hero.steps = (state.hero.steps || 0) + 1;
+    move.active = false;
+
+    // Check Portal
+    const portal = (currentMap.portals || []).find((p) => p.x === state.x && p.y === state.y);
+    if (portal) {
+      if (portal.requiresItem && !hasItem(portal.requiresItem)) {
+        Audio.sfx('cancel');
+        // Step back one tile south
+        state.y = Math.min(currentMap.layout.length - 2, state.y + 1);
+        state.dir = 'down';
+        openDialog([
+          {
+            speaker: 'Gerbang Tersegel',
+            text: 'Segel sihir gelap menghalangi jalan! Kamu membutuhkan Kristal Cahaya dari Gua Kristal di sebelah timur Hutan Zamrud.'
+          }
+        ]);
+        return;
+      }
+      loadMap(portal.toMap, portal.toX, portal.toY, portal.dir, true);
+      return;
+    }
+
+    // Check Random Encounters
+    if (stepGrace > 0) {
+      stepGrace--;
+      return;
+    }
+    if (currentMap.encounterRate > 0 && currentMap.encounters.length > 0) {
+      const tileChar = currentMap.layout[state.y][state.x];
+      const allowed = !currentMap.encounterTiles || currentMap.encounterTiles.includes(tileChar);
+      if (allowed && Math.random() < currentMap.encounterRate) {
+        const pool = currentMap.encounters;
+        const enemyId = pool[Math.floor(Math.random() * pool.length)];
+        triggerBattle(enemyId, null);
+      }
+    }
+  }
+
+  // ---------- BATTLE TRIGGER & OUTCOME ----------
+  function triggerBattle(enemyId, bossNpc) {
+    mode = 'battle';
+    keys.up = keys.down = keys.left = keys.right = false;
+    flashScreen('#ffffff', 280);
+    els.exploreHud.classList.add('hidden');
+
+    Battle.start(state.hero, enemyId, currentMap.battleBg, (outcome, defeatedEnemy) => {
+      if (outcome === 'defeat') {
+        showEndScreen(false);
+        return;
+      }
+
+      mode = 'explore';
+      els.exploreHud.classList.remove('hidden');
+      stepGrace = 5;
+      updateExploreHUD();
+      Audio.playBGM(currentMap.bgm);
+
+      if (outcome === 'victory' && bossNpc) {
+        if (bossNpc.enemyId === 'crystal_guardian') {
+          state.flags.crystalGuardianDefeated = true;
+          addItem('crystal_of_light', 1);
+          state.questId = 'defeat_malakor';
+          saveGame();
+          updateExploreHUD();
+          Audio.sfx('chest');
+          openDialog([
+            {
+              speaker: 'Penjaga Kristal',
+              text: '"Kau telah membuktikan keberanianmu, pahlawan... Ambillah Kristal Cahaya ini dan hancurkan Malakor!"'
+            },
+            {
+              speaker: 'Artefak Diperoleh',
+              text: '✨ Memperoleh KRISTAL CAHAYA! Segel Kastil Kegelapan di utara Hutan Zamrud kini terbuka!'
+            }
+          ]);
+        } else if (bossNpc.enemyId === 'malakor') {
+          state.flags.malakorDefeated = true;
+          state.questId = 'completed';
+          saveGame();
+          updateExploreHUD();
+          openDialog(
+            [
+              {
+                speaker: 'Raja Iblis Malakor',
+                text: '"Tidak mungkin... Cahaya Aetheria... mengalahkanku... Aaargh!"'
+              },
+              {
+                speaker: 'Narasi',
+                text: 'Awan gelap di langit Aetheria terbelah, dan sinar mentari hangat kembali menyinari seluruh kerajaan!'
+              }
+            ],
+            () => showEndScreen(true)
+          );
+        }
+      }
+    });
+  }
+
+  // ---------- END SCREEN (VICTORY / GAME OVER) ----------
+  function showEndScreen(isVictory) {
+    mode = 'end';
+    els.exploreHud.classList.add('hidden');
+    els.endScreen.classList.remove('hidden');
+
+    if (isVictory) {
+      Audio.playBGM('title');
+      els.endIcon.textContent = '👑';
+      els.endTitle.textContent = 'KEMENANGAN LEGENDARIS!';
+      els.endDesc.textContent =
+        'Selamat! Kael telah menumbangkan Raja Iblis Malakor dan mengembalikan kedamaian abadi ke Kerajaan Aetheria!';
+      els.endStats.classList.remove('hidden');
+      els.endStats.innerHTML = `
+        <div><b>Pahlawan:</b> ${state.hero.name} (Level ${state.hero.lv})</div>
+        <div><b>Monster Dikalahkan:</b> ${state.hero.defeatedCount || 0}</div>
+        <div><b>Total Emas:</b> ${state.hero.gold} G</div>
+        <div><b>Langkah Petualangan:</b> ${state.hero.steps || 0}</div>
+      `;
+      els.btnEndReload.textContent = '▶ LANJUT JELAJAHI DUNIA';
+    } else {
+      Audio.stopBGM();
+      els.endIcon.textContent = '💀';
+      els.endTitle.textContent = 'GUGUR DI MEDAN PERANG';
+      els.endDesc.textContent =
+        'Kekuatanmu habis dalam pertempuran. Bangkitlah kembali dari Desa Eldoria dan coba lagi dengan strategi baru!';
+      els.endStats.classList.add('hidden');
+      els.btnEndReload.textContent = '▶ BANGKIT DI DESA ELDORIA';
+    }
+  }
+
+  // ---------- PAUSE / CHARACTER MENU ----------
+  function openPauseMenu(tab = 'status') {
+    if (mode !== 'explore') return;
+    Audio.sfx('confirm');
+    mode = 'pause';
+    pauseTab = tab;
+    els.pauseMenu.classList.remove('hidden');
+    renderPauseMenu();
+  }
+
+  function closePauseMenu() {
+    if (mode !== 'pause') return;
+    Audio.sfx('cancel');
+    els.pauseMenu.classList.add('hidden');
+    mode = 'explore';
+    updateExploreHUD();
+  }
+
+  function renderPauseMenu() {
+    document.querySelectorAll('#pause-menu .tab-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.tab === pauseTab);
+    });
+
+    const h = state.hero;
+    const c = els.pauseContent;
+    c.innerHTML = '';
+
+    if (pauseTab === 'status') {
+      const w = Data.ITEMS[h.weapon];
+      const a = Data.ITEMS[h.armor];
+      c.innerHTML = `
+        <div class="stat-grid">
+          <div class="info-panel">
+            <h4>STATISTIK PAHLAWAN</h4>
+            <div>Nama: <b>${h.name}</b></div>
+            <div>Level: <b>${h.lv}</b></div>
+            <div>HP: <b>${h.hp} / ${h.maxHp}</b></div>
+            <div>MP: <b>${h.mp} / ${h.maxMp}</b></div>
+            <div>EXP: <b>${h.exp} / ${h.nextExp}</b></div>
+            <div>Emas: <b>🪙 ${h.gold} G</b></div>
+          </div>
+          <div class="info-panel">
+            <h4>KEKUATAN &amp; PERLENGKAPAN</h4>
+            <div>Total ATK: <b>${getTotalAtk()}</b> (Dasar ${h.atk} + ${w ? w.atk : 0})</div>
+            <div>Total DEF: <b>${getTotalDef()}</b> (Dasar ${h.def} + ${a ? a.def : 0})</div>
+            <div style="margin-top:8px;">⚔️ Senjata: <b>${w ? w.name : '-'}</b></div>
+            <div>🛡️ Zirah: <b>${a ? a.name : '-'}</b></div>
+            <div style="margin-top:8px; color:#a8b5d6;">Monster dikalahkan: ${h.defeatedCount || 0}</div>
+          </div>
+        </div>
+      `;
+    } else if (pauseTab === 'inventory') {
+      const entries = Object.entries(h.inventory).filter(([, qty]) => qty > 0);
+      if (entries.length === 0) {
+        c.innerHTML = '<div class="info-panel">Tas kamu kosong.</div>';
+        return;
+      }
+      entries.forEach(([id, qty]) => {
+        const item = Data.ITEMS[id];
+        if (!item) return;
+        const row = document.createElement('div');
+        row.className = 'item-row';
+
+        let actionHtml = '';
+        if (item.type === 'consumable' && item.usableInExplore) {
+          actionHtml = `<button class="action-small-btn" data-use="${id}">PAKAI</button>`;
+        } else if (item.type === 'weapon' || item.type === 'armor') {
+          actionHtml = `<button class="action-small-btn" data-equip="${id}">PASANG</button>`;
+        } else if (item.type === 'key') {
+          actionHtml = `<span style="color:#ffd166;font-size:15px;">★ KUNCI</span>`;
+        } else {
+          actionHtml = `<span style="color:#a8b5d6;font-size:15px;">PERTARUNGAN</span>`;
+        }
+
+        row.innerHTML = `
+          <div class="item-info">
+            <span class="item-name">${item.name} <b>x${qty}</b></span>
+            <span class="item-desc">${item.desc}</span>
+          </div>
+          ${actionHtml}
+        `;
+        c.appendChild(row);
+      });
+
+      c.querySelectorAll('[data-use]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.use;
+          const item = Data.ITEMS[id];
+          if (item.fullRestore) {
+            h.hp = h.maxHp;
+            h.mp = h.maxMp;
+          } else if (item.healHp) {
+            if (h.hp >= h.maxHp) return;
+            h.hp = Math.min(h.maxHp, h.hp + item.healHp);
+          } else if (item.healMp) {
+            if (h.mp >= h.maxMp) return;
+            h.mp = Math.min(h.maxMp, h.mp + item.healMp);
+          }
+          h.inventory[id]--;
+          if (h.inventory[id] <= 0) delete h.inventory[id];
+          Audio.sfx('heal');
+          updateExploreHUD();
+          renderPauseMenu();
+        });
+      });
+
+      c.querySelectorAll('[data-equip]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.equip;
+          const item = Data.ITEMS[id];
+          const slot = item.type; // 'weapon' or 'armor'
+          const oldId = h[slot];
+          if (oldId) addItem(oldId, 1);
+          h[slot] = id;
+          h.inventory[id]--;
+          if (h.inventory[id] <= 0) delete h.inventory[id];
+          Audio.sfx('confirm');
+          renderPauseMenu();
+        });
+      });
+    } else if (pauseTab === 'magic') {
+      Data.SPELLS.forEach((sp) => {
+        const unlocked = h.lv >= sp.unlockLv;
+        const row = document.createElement('div');
+        row.className = 'item-row';
+        const canCast = unlocked && sp.usableInExplore && h.mp >= sp.mp && h.hp < h.maxHp;
+        row.innerHTML = `
+          <div class="item-info">
+            <span class="item-name">✨ ${sp.name} <small style="color:#84c5ff;">(${sp.mp} MP)</small></span>
+            <span class="item-desc">${unlocked ? sp.desc : `Terbuka pada Level ${sp.unlockLv}`}</span>
+          </div>
+          ${
+            sp.usableInExplore && unlocked
+              ? `<button class="action-small-btn" data-cast="${sp.id}" ${canCast ? '' : 'disabled'}>RAPAL</button>`
+              : `<span style="color:#a8b5d6;font-size:15px;">${unlocked ? 'PERTARUNGAN' : `LV ${sp.unlockLv}`}</span>`
+          }
+        `;
+        c.appendChild(row);
+      });
+
+      c.querySelectorAll('[data-cast]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sp = Data.SPELLS.find((s) => s.id === btn.dataset.cast);
+          if (!sp || h.mp < sp.mp || h.hp >= h.maxHp) return;
+          h.mp -= sp.mp;
+          h.hp = Math.min(h.maxHp, h.hp + sp.power + h.lv * 10);
+          Audio.sfx('heal');
+          updateExploreHUD();
+          renderPauseMenu();
+        });
+      });
+    } else if (pauseTab === 'quest') {
+      const q = Data.QUESTS.find((qObj) => qObj.id === state.questId) || Data.QUESTS[0];
+      c.innerHTML = `
+        <div class="info-panel">
+          <h4>MISI UTAMA AKTIF</h4>
+          <div style="font-size:22px; color:#ffd166; margin-bottom:6px;">${q.title}</div>
+          <div>${q.desc}</div>
+        </div>
+        <div class="info-panel" style="margin-top:10px;">
+          <h4>PETA DUNIA AETHERIA</h4>
+          <div>• <b>Desa Eldoria</b>: Toko, Penginapan, dan Tetua Aldric</div>
+          <div>• <b>Hutan Zamrud</b>: Utara Desa Eldoria (Monster Lv 1-3)</div>
+          <div>• <b>Gua Kristal</b>: Timur Hutan Zamrud (Kristal Cahaya &amp; Loot Langka)</div>
+          <div>• <b>Kastil Kegelapan</b>: Utara Hutan Zamrud (Raja Iblis Malakor)</div>
+        </div>
+      `;
+    } else if (pauseTab === 'system') {
+      c.innerHTML = `
+        <div class="info-panel" style="display:flex; flex-direction:column; gap:10px;">
+          <h4>SIMPAN &amp; PENGATURAN</h4>
+          <p>Simpan progres petualanganmu di browser kapan saja.</p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="btn-save-now" class="action-small-btn">💾 SIMPAN PERMAINAN</button>
+            <button id="btn-back-title" class="action-small-btn" style="background:#7d1e30;">🏠 KE LAYAR UTAMA</button>
+          </div>
+          <div id="save-status-msg" style="color:#54f09d; min-height:22px;"></div>
+        </div>
+      `;
+      document.getElementById('btn-save-now').addEventListener('click', () => {
+        const ok = saveGame();
+        Audio.sfx(ok ? 'confirm' : 'cancel');
+        document.getElementById('save-status-msg').textContent = ok
+          ? '✔ Progres berhasil disimpan!'
+          : '✖ Gagal menyimpan ke penyimpanan browser.';
+      });
+      document.getElementById('btn-back-title').addEventListener('click', () => {
+        closePauseMenu();
+        returnToTitle();
+      });
+    }
+  }
+
+  // ---------- SHOP MODAL ----------
+  function openShop() {
+    mode = 'shop';
+    shopMode = 'buy';
+    els.shopModal.classList.remove('hidden');
+    els.shopFeedback.textContent = 'Pilih barang untuk dibeli atau dijual.';
+    renderShop();
+  }
+
+  function closeShop() {
+    if (mode !== 'shop') return;
+    Audio.sfx('cancel');
+    els.shopModal.classList.add('hidden');
+    mode = 'explore';
+    updateExploreHUD();
+  }
+
+  function renderShop() {
+    els.shopGold.textContent = `🪙 ${state.hero.gold} G`;
+    els.shopTabBuy.classList.toggle('active', shopMode === 'buy');
+    els.shopTabSell.classList.toggle('active', shopMode === 'sell');
+    els.shopList.innerHTML = '';
+
+    if (shopMode === 'buy') {
+      Data.SHOP_STOCK.forEach((id) => {
+        const item = Data.ITEMS[id];
+        const canAfford = state.hero.gold >= item.price;
+        const row = document.createElement('div');
+        row.className = 'item-row';
+        row.innerHTML = `
+          <div class="item-info">
+            <span class="item-name">${item.name}</span>
+            <span class="item-desc">${item.desc}</span>
+          </div>
+          <button class="action-small-btn" ${canAfford ? '' : 'disabled'}>BELI (${item.price} G)</button>
+        `;
+        row.querySelector('button').addEventListener('click', () => {
+          if (state.hero.gold < item.price) return;
+          state.hero.gold -= item.price;
+          addItem(id, 1);
+          Audio.sfx('confirm');
+          els.shopFeedback.textContent = `Berhasil membeli ${item.name}!`;
+          updateExploreHUD();
+          renderShop();
+        });
+        els.shopList.appendChild(row);
+      });
+    } else {
+      const sellables = Object.entries(state.hero.inventory).filter(
+        ([id, qty]) => qty > 0 && Data.ITEMS[id] && Data.ITEMS[id].type !== 'key'
+      );
+      if (sellables.length === 0) {
+        els.shopList.innerHTML = '<div class="info-panel">Tidak ada barang yang bisa dijual di tasmu.</div>';
+        return;
+      }
+      sellables.forEach(([id, qty]) => {
+        const item = Data.ITEMS[id];
+        const sellPrice = Math.max(5, Math.floor(item.price * 0.55));
+        const row = document.createElement('div');
+        row.className = 'item-row';
+        row.innerHTML = `
+          <div class="item-info">
+            <span class="item-name">${item.name} <b>x${qty}</b></span>
+            <span class="item-desc">${item.desc}</span>
+          </div>
+          <button class="action-small-btn">JUAL (+${sellPrice} G)</button>
+        `;
+        row.querySelector('button').addEventListener('click', () => {
+          state.hero.gold += sellPrice;
+          state.hero.inventory[id]--;
+          if (state.hero.inventory[id] <= 0) delete state.hero.inventory[id];
+          Audio.sfx('confirm');
+          els.shopFeedback.textContent = `Menjual ${item.name} seharga ${sellPrice} G!`;
+          updateExploreHUD();
+          renderShop();
+        });
+        els.shopList.appendChild(row);
+      });
+    }
+  }
+
+  // ---------- HELP MODAL & TITLE ----------
+  function openHelp() {
+    if (mode === 'help') return;
+    prevModeBeforeHelp = mode;
+    mode = 'help';
+    els.helpModal.classList.remove('hidden');
+    Audio.sfx('select');
+  }
+
+  function closeHelp() {
+    if (mode !== 'help') return;
+    els.helpModal.classList.add('hidden');
+    mode = prevModeBeforeHelp;
+    Audio.sfx('cancel');
+  }
+
+  function returnToTitle() {
+    mode = 'title';
+    els.exploreHud.classList.add('hidden');
+    els.endScreen.classList.add('hidden');
+    els.dialogBox.classList.add('hidden');
+    els.titleScreen.classList.remove('hidden');
+    updateContinueButton();
+    Audio.playBGM('title');
+  }
+
+  // ---------- RENDER EXPLORATION WORLD ----------
+  function renderWorld() {
+    if (!currentMap || !state) return;
+
+    const animFrame = Math.floor(frameTick / 20) % 4;
+    const rows = currentMap.layout;
+    const mapH = rows.length;
+    const mapW = rows[0].length;
+
+    // Interpolated player pixel coordinates
+    const px = move.active
+      ? (move.fromX + (move.toX - move.fromX) * move.progress) * TILE
+      : state.x * TILE;
+    const py = move.active
+      ? (move.fromY + (move.toY - move.fromY) * move.progress) * TILE
+      : state.y * TILE;
+
+    // Camera centered on player, clamped to map edges
+    let camX = px + TILE / 2 - canvas.width / 2;
+    let camY = py + TILE / 2 - canvas.height / 2;
+    camX = Math.max(0, Math.min(camX, Math.max(0, mapW * TILE - canvas.width)));
+    camY = Math.max(0, Math.min(camY, Math.max(0, mapH * TILE - canvas.height)));
+
+    ctx.fillStyle = '#090b14';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Draw Tiles
+    for (let y = 0; y < mapH; y++) {
+      for (let x = 0; x < mapW; x++) {
+        const sx = Math.floor(x * TILE - camX);
+        const sy = Math.floor(y * TILE - camY);
+        if (sx + TILE < 0 || sy + TILE < 0 || sx > canvas.width || sy > canvas.height) continue;
+        const tileName = Maps.getTileName(rows[y][x]);
+        const tileCanvas = Sprites.makeTile(tileName, animFrame);
+        ctx.drawImage(tileCanvas, sx, sy, TILE, TILE);
+      }
+    }
+
+    // Draw Chests
+    (currentMap.chests || []).forEach((chest) => {
+      const sx = Math.floor(chest.x * TILE - camX);
+      const sy = Math.floor(chest.y * TILE - camY);
+      const opened = !!state.openedChests[chest.id];
+      const sprite = Sprites.makeTile(opened ? 'chest_open' : 'chest_closed', 0);
+      ctx.drawImage(sprite, sx, sy, TILE, TILE);
+    });
+
+    // Draw NPCs
+    getActiveNPCs().forEach((npc) => {
+      const sx = Math.floor(npc.x * TILE - camX);
+      const sy = Math.floor(npc.y * TILE - camY);
+      Sprites.drawCharacter(ctx, sx, sy, TILE, npc.style, npc.dir || 'down', 0);
+
+      // Floating marker above key NPCs
+      let marker = null;
+      let markerColor = '#ffd166';
+      if (npc.type === 'elder' && state.questId === 'talk_elder') marker = '!';
+      else if (npc.type === 'shop') { marker = 'G'; markerColor = '#54f09d'; }
+      else if (npc.type === 'inn') { marker = '♥'; markerColor = '#ff6b8b'; }
+      else if (npc.type === 'boss') { marker = '☠'; markerColor = '#ff0054'; }
+
+      if (marker) {
+        const bob = Math.sin(frameTick * 0.1) * 3;
+        ctx.font = 'bold 13px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#000';
+        ctx.fillText(marker, sx + TILE / 2 + 1, sy - 5 + bob + 1);
+        ctx.fillStyle = markerColor;
+        ctx.fillText(marker, sx + TILE / 2, sy - 5 + bob);
+        ctx.textAlign = 'left';
+      }
+    });
+
+    // Draw Hero
+    const heroStep = move.active ? (move.progress < 0.5 ? 1 : 0) : 0;
+    Sprites.drawCharacter(ctx, Math.floor(px - camX), Math.floor(py - camY), TILE, 'hero', state.dir, heroStep);
+
+    // Subtle dungeon atmosphere vignette
+    if (currentMap.id === 'gua_kristal' || currentMap.id === 'kastil_kegelapan') {
+      const cx = px - camX + TILE / 2;
+      const cy = py - camY + TILE / 2;
+      const rad = ctx.createRadialGradient(cx, cy, 85, cx, cy, 360);
+      rad.addColorStop(0, 'rgba(0,0,0,0)');
+      rad.addColorStop(1, 'rgba(5,4,14,0.48)');
+      ctx.fillStyle = rad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+
+  // ---------- TITLE CANVAS BACKGROUND ----------
+  function renderTitleBackground() {
+    ctx.fillStyle = '#0b1026';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // Twinkling stars
+    for (let i = 0; i < 45; i++) {
+      const sx = (i * 97 + Math.floor(frameTick * 0.12)) % canvas.width;
+      const sy = (i * 53) % canvas.height;
+      const alpha = 0.3 + Math.abs(Math.sin(frameTick * 0.03 + i)) * 0.7;
+      ctx.fillStyle = `rgba(255, 232, 160, ${alpha})`;
+      ctx.fillRect(sx, sy, (i % 2) + 2, (i % 2) + 2);
+    }
+  }
+
+  // ---------- MAIN LOOP ----------
+  function loop() {
+    frameTick++;
+
+    if (mode === 'explore') {
+      if (move.active) {
+        move.progress += move.speed;
+        if (move.progress >= 1) {
+          onStepComplete();
+        }
+      } else {
+        if (keys.up) tryMove('up');
+        else if (keys.down) tryMove('down');
+        else if (keys.left) tryMove('left');
+        else if (keys.right) tryMove('right');
+      }
+      renderWorld();
+    } else if (mode === 'dialog' || mode === 'pause' || mode === 'shop' || mode === 'help') {
+      if (state) renderWorld();
+      else renderTitleBackground();
+
+      if (mode === 'dialog' && dialogCurrent) {
+        if (dialogCharIndex < dialogCurrent.text.length) {
+          dialogTypeTimer++;
+          if (dialogTypeTimer >= 1) {
+            dialogTypeTimer = 0;
+            dialogCharIndex += 2;
+            if (dialogCharIndex > dialogCurrent.text.length) {
+              dialogCharIndex = dialogCurrent.text.length;
+            }
+            els.dialogText.textContent = dialogCurrent.text.slice(0, dialogCharIndex);
+            if (dialogCharIndex >= dialogCurrent.text.length) {
+              if (dialogQueue.length === 0 && dialogChoices) {
+                renderDialogChoices();
+              } else {
+                els.dialogNext.classList.remove('hidden');
+              }
+            }
+          }
+        }
+      }
+    } else if (mode === 'battle') {
+      Battle.render(ctx, canvas.width, canvas.height);
+    } else {
+      renderTitleBackground();
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- INPUT & EVENT BINDING ----------
+  function bindEvents() {
+    Battle.bindDOM();
+
+    window.addEventListener('keydown', (e) => {
+      Audio.unlock();
+      const k = e.key.toLowerCase();
+
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
+        e.preventDefault();
+      }
+
+      if (k === 'arrowup' || k === 'w') keys.up = true;
+      if (k === 'arrowdown' || k === 's') keys.down = true;
+      if (k === 'arrowleft' || k === 'a') keys.left = true;
+      if (k === 'arrowright' || k === 'd') keys.right = true;
+
+      if (k === 'enter' || k === ' ' || k === 'z') {
+        if (mode === 'explore' || mode === 'dialog') {
+          interact();
+        }
+      } else if (k === 'escape' || k === 'm' || k === 'x') {
+        if (mode === 'explore') openPauseMenu();
+        else if (mode === 'pause') closePauseMenu();
+        else if (mode === 'shop') closeShop();
+        else if (mode === 'help') closeHelp();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'arrowup' || k === 'w') keys.up = false;
+      if (k === 'arrowdown' || k === 's') keys.down = false;
+      if (k === 'arrowleft' || k === 'a') keys.left = false;
+      if (k === 'arrowright' || k === 'd') keys.right = false;
+    });
+
+    // Click dialog box to advance
+    els.dialogBox.addEventListener('click', (e) => {
+      if (e.target.classList.contains('dialog-choice-btn')) return;
+      advanceDialog();
+    });
+
+    // Title buttons
+    els.btnNewGame.addEventListener('click', startNewGame);
+    els.btnContinue.addEventListener('click', continueGame);
+    els.btnTitleHelp.addEventListener('click', openHelp);
+
+    // Top HUD buttons
+    els.btnAudio.addEventListener('click', () => {
+      Audio.unlock();
+      const on = Audio.toggle();
+      els.btnAudio.textContent = on ? '🔊 BGM' : '🔇 OFF';
+    });
+    els.btnMenu.addEventListener('click', () => {
+      if (mode === 'explore') openPauseMenu();
+      else if (mode === 'pause') closePauseMenu();
+    });
+    els.btnHelp.addEventListener('click', () => {
+      if (mode === 'help') closeHelp();
+      else openHelp();
+    });
+    if (els.btnFullscreen) {
+      els.btnFullscreen.addEventListener('click', () => {
+        Audio.unlock();
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      });
+    }
+
+    // Mobile quick dock buttons
+    if (els.btnMobileMenu) {
+      els.btnMobileMenu.addEventListener('click', () => {
+        Audio.unlock();
+        if (navigator.vibrate) navigator.vibrate(10);
+        if (mode === 'explore') openPauseMenu();
+        else if (mode === 'pause') closePauseMenu();
+      });
+    }
+    if (els.btnMobileSave) {
+      els.btnMobileSave.addEventListener('click', () => {
+        Audio.unlock();
+        if (!state || mode !== 'explore') return;
+        const ok = saveGame();
+        if (navigator.vibrate) navigator.vibrate(15);
+        Audio.sfx(ok ? 'confirm' : 'cancel');
+        showZoneBanner(ok ? '✔ TERSIMPAN!' : '✖ GAGAL SIMPAN', ok ? 'Progres petualanganmu aman.' : 'Cek penyimpanan browser.');
+      });
+    }
+
+    // Tap directly on canvas to interact / advance dialog
+    canvas.addEventListener('pointerdown', () => {
+      Audio.unlock();
+      if (mode === 'dialog') {
+        advanceDialog();
+      } else if (mode === 'explore' && !move.active) {
+        interact();
+      }
+    });
+
+    // Pause tabs
+    document.querySelectorAll('#pause-menu .tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        Audio.sfx('select');
+        pauseTab = btn.dataset.tab;
+        renderPauseMenu();
+      });
+    });
+    els.btnClosePause.addEventListener('click', closePauseMenu);
+
+    // Shop tabs
+    els.shopTabBuy.addEventListener('click', () => {
+      Audio.sfx('select');
+      shopMode = 'buy';
+      renderShop();
+    });
+    els.shopTabSell.addEventListener('click', () => {
+      Audio.sfx('select');
+      shopMode = 'sell';
+      renderShop();
+    });
+    els.btnCloseShop.addEventListener('click', closeShop);
+
+    // Help close
+    els.btnCloseHelp.addEventListener('click', closeHelp);
+
+    // End screen buttons
+    els.btnEndReload.addEventListener('click', () => {
+      Audio.sfx('confirm');
+      if (state.flags.malakorDefeated) {
+        // Post-victory free roam
+        els.endScreen.classList.add('hidden');
+        els.exploreHud.classList.remove('hidden');
+        mode = 'explore';
+        loadMap('desa_eldoria', 9, 8, 'down', true);
+      } else {
+        // Revive in Desa Eldoria with full HP/MP
+        state.hero.hp = state.hero.maxHp;
+        state.hero.mp = state.hero.maxMp;
+        els.endScreen.classList.add('hidden');
+        els.exploreHud.classList.remove('hidden');
+        mode = 'explore';
+        loadMap('desa_eldoria', 9, 10, 'up', true);
+        updateExploreHUD();
+      }
+    });
+    els.btnEndTitle.addEventListener('click', () => {
+      Audio.sfx('select');
+      returnToTitle();
+    });
+
+    // Smooth Touch-Drag & Pointer D-Pad (glide thumb seamlessly across directions)
+    const dpadBtns = {
+      up: document.querySelector('.pad-btn[data-dir="up"]'),
+      down: document.querySelector('.pad-btn[data-dir="down"]'),
+      left: document.querySelector('.pad-btn[data-dir="left"]'),
+      right: document.querySelector('.pad-btn[data-dir="right"]')
+    };
+
+    let activeDpadDir = null;
+    let dpadPointerId = null;
+
+    function setDpadDirection(dir) {
+      if (activeDpadDir === dir) return;
+      keys.up = keys.down = keys.left = keys.right = false;
+      Object.values(dpadBtns).forEach((b) => b && b.classList.remove('pressed'));
+      activeDpadDir = dir;
+      if (dir) {
+        keys[dir] = true;
+        if (dpadBtns[dir]) dpadBtns[dir].classList.add('pressed');
+        if (navigator.vibrate) navigator.vibrate(8);
+      }
+    }
+
+    function dirFromPoint(clientX, clientY) {
+      const rect = els.touchDpad.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = clientX - cx;
+      const dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist < rect.width * 0.14) return null; // center deadzone
+      return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    }
+
+    if (els.touchDpad) {
+      els.touchDpad.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        Audio.unlock();
+        if (e.target.id === 'btn-pad-action') {
+          if (navigator.vibrate) navigator.vibrate(12);
+          if (mode === 'explore' || mode === 'dialog') interact();
+          return;
+        }
+        dpadPointerId = e.pointerId;
+        els.touchDpad.setPointerCapture?.(e.pointerId);
+        const dir = e.target.dataset.dir || dirFromPoint(e.clientX, e.clientY);
+        setDpadDirection(dir);
+      });
+
+      els.touchDpad.addEventListener('pointermove', (e) => {
+        if (dpadPointerId === null || e.pointerId !== dpadPointerId) return;
+        e.preventDefault();
+        setDpadDirection(dirFromPoint(e.clientX, e.clientY));
+      });
+
+      const releaseDpad = (e) => {
+        if (dpadPointerId !== null && e.pointerId !== dpadPointerId) return;
+        dpadPointerId = null;
+        setDpadDirection(null);
+      };
+      els.touchDpad.addEventListener('pointerup', releaseDpad);
+      els.touchDpad.addEventListener('pointercancel', releaseDpad);
+      els.touchDpad.addEventListener('lostpointercapture', () => {
+        dpadPointerId = null;
+        setDpadDirection(null);
+      });
+    }
+
+    const triggerA = (e) => {
+      if (e) e.preventDefault();
+      Audio.unlock();
+      if (navigator.vibrate) navigator.vibrate(12);
+      if (mode === 'explore' || mode === 'dialog') interact();
+    };
+    const triggerB = (e) => {
+      if (e) e.preventDefault();
+      Audio.unlock();
+      if (navigator.vibrate) navigator.vibrate(10);
+      if (mode === 'explore') openPauseMenu();
+      else if (mode === 'pause') closePauseMenu();
+      else if (mode === 'shop') closeShop();
+      else if (mode === 'help') closeHelp();
+    };
+    document.getElementById('btn-action-a').addEventListener('pointerdown', triggerA);
+    document.getElementById('btn-action-b').addEventListener('pointerdown', triggerB);
+  }
+
+  function init() {
+    updateContinueButton();
+    bindEvents();
+    requestAnimationFrame(loop);
+  }
+
+  // Expose debug/test helper cleanly if needed
+  return { init, getState: () => state, getMode: () => mode };
+})();
+
+window.addEventListener('DOMContentLoaded', () => {
+  window.RPG.Game.init();
+});

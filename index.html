@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#142052" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <title>Legenda Aetheria — Classic 16-Bit JRPG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <!-- Top Bar -->
+    <header id="top-bar">
+      <div class="brand">
+        <span class="brand-gem">◆</span>
+        <span class="brand-title">LEGENDA AETHERIA</span>
+        <span class="brand-sub">CLASSIC 16-BIT RPG</span>
+      </div>
+      <div class="top-controls">
+        <button id="btn-audio" class="hud-btn" title="Aktifkan/Matikan Musik & SFX">🔊 BGM</button>
+        <button id="btn-menu" class="hud-btn" title="Buka Menu Karakter (ESC / M)">📜 MENU</button>
+        <button id="btn-help" class="hud-btn" title="Kontrol & Panduan">❓</button>
+        <button id="btn-fullscreen" class="hud-btn" title="Layar Penuh">⛶</button>
+      </div>
+    </header>
+
+    <!-- Main Game Stage -->
+    <main id="game-stage">
+      <div id="viewport-frame">
+        <canvas id="game-canvas" width="672" height="480"></canvas>
+
+        <!-- Zone Banner -->
+        <div id="zone-banner" class="hidden">
+          <div id="zone-banner-name">Desa Eldoria</div>
+          <div id="zone-banner-sub">Desa Damai di Lembah Cahaya</div>
+        </div>
+
+        <!-- Exploration HUD Overlay -->
+        <div id="explore-hud" class="hidden">
+          <div class="hud-card">
+            <div class="hud-hero-row">
+              <span id="hud-name">Kael</span>
+              <span id="hud-lv">LV 1</span>
+            </div>
+            <div class="stat-bar-row">
+              <span class="bar-label hp">HP</span>
+              <div class="bar-track"><div id="hud-hp-bar" class="bar-fill hp"></div></div>
+              <span id="hud-hp-text" class="bar-val">60/60</span>
+            </div>
+            <div class="stat-bar-row">
+              <span class="bar-label mp">MP</span>
+              <div class="bar-track"><div id="hud-mp-bar" class="bar-fill mp"></div></div>
+              <span id="hud-mp-text" class="bar-val">20/20</span>
+            </div>
+            <div class="hud-meta-row">
+              <span id="hud-gold">🪙 50 G</span>
+              <span id="hud-exp">EXP 0/30</span>
+            </div>
+          </div>
+          <div id="quest-pill" class="hud-quest">
+            <div class="quest-label">MISI AKTIF</div>
+            <div id="hud-quest-text">Bicara dengan Tetua Desa</div>
+          </div>
+        </div>
+
+        <!-- Title Screen Overlay -->
+        <div id="title-screen" class="overlay-screen">
+          <div class="title-emblem">⚔️</div>
+          <h1 class="game-logo">LEGENDA AETHERIA</h1>
+          <p class="game-tagline">Kristal Cahaya yang Hilang</p>
+          <div class="title-menu rpg-box">
+            <button id="btn-new-game" class="menu-choice active">▶ MULAI PETUALANGAN BARU</button>
+            <button id="btn-continue" class="menu-choice" disabled>▶ LANJUTKAN PERMAINAN</button>
+            <button id="btn-title-help" class="menu-choice">▶ PANDUAN &amp; KONTROL</button>
+          </div>
+          <p class="title-hint">Gunakan Arrow / WASD untuk bergerak • ENTER / SPACE / Z untuk interaksi</p>
+        </div>
+
+        <!-- Dialog Box -->
+        <div id="dialog-box" class="rpg-box hidden">
+          <div id="dialog-speaker" class="dialog-speaker hidden">Tetua Aldric</div>
+          <div id="dialog-text" class="dialog-text"></div>
+          <div id="dialog-choices" class="dialog-choices hidden"></div>
+          <div id="dialog-next-indicator" class="dialog-next">▼</div>
+        </div>
+
+        <!-- Battle UI Overlay -->
+        <div id="battle-ui" class="hidden">
+          <div id="battle-top-bar" class="rpg-box">
+            <div id="battle-enemy-info">
+              <span id="battle-enemy-name">Slime Hutan</span>
+              <span id="battle-enemy-lv">LV 1</span>
+            </div>
+            <div class="enemy-hp-track">
+              <div id="battle-enemy-hp-bar" class="enemy-hp-fill"></div>
+            </div>
+            <div id="battle-enemy-hp-text">28 / 28</div>
+          </div>
+
+          <div id="battle-bottom-panel">
+            <!-- Battle Log / Hero Status -->
+            <div id="battle-status-box" class="rpg-box">
+              <div class="battle-hero-header">
+                <span id="b-hero-name">Kael</span>
+                <span id="b-hero-lv">LV 1</span>
+                <span id="b-hero-status" class="status-tag hidden">PERISAI</span>
+              </div>
+              <div class="stat-bar-row">
+                <span class="bar-label hp">HP</span>
+                <div class="bar-track"><div id="b-hp-bar" class="bar-fill hp"></div></div>
+                <span id="b-hp-text" class="bar-val">60/60</span>
+              </div>
+              <div class="stat-bar-row">
+                <span class="bar-label mp">MP</span>
+                <div class="bar-track"><div id="b-mp-bar" class="bar-fill mp"></div></div>
+                <span id="b-mp-text" class="bar-val">20/20</span>
+              </div>
+              <div id="battle-message" class="battle-message">Seekor Slime Hutan menghadang!</div>
+            </div>
+
+            <!-- Battle Command Menu -->
+            <div id="battle-cmd-box" class="rpg-box">
+              <div id="battle-main-cmds" class="cmd-grid">
+                <button class="cmd-btn" data-cmd="attack">⚔️ Serang</button>
+                <button class="cmd-btn" data-cmd="magic">✨ Sihir</button>
+                <button class="cmd-btn" data-cmd="item">🧪 Item</button>
+                <button class="cmd-btn" data-cmd="defend">🛡️ Bertahan</button>
+                <button class="cmd-btn cmd-wide" data-cmd="flee">🏃 Kabur</button>
+              </div>
+              <div id="battle-sub-cmds" class="sub-cmd-list hidden"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pause / Character Menu Overlay -->
+        <div id="pause-menu" class="modal-overlay hidden">
+          <div class="pause-container rpg-box">
+            <div class="pause-header">
+              <div class="pause-tabs">
+                <button class="tab-btn active" data-tab="status">STATUS</button>
+                <button class="tab-btn" data-tab="inventory">TAS &amp; SENJATA</button>
+                <button class="tab-btn" data-tab="magic">SIHIR</button>
+                <button class="tab-btn" data-tab="quest">MISI</button>
+                <button class="tab-btn" data-tab="system">SIMPAN</button>
+              </div>
+              <button id="btn-close-pause" class="close-btn">✕</button>
+            </div>
+            <div id="pause-content" class="pause-content"></div>
+          </div>
+        </div>
+
+        <!-- Shop Modal -->
+        <div id="shop-modal" class="modal-overlay hidden">
+          <div class="shop-container rpg-box">
+            <div class="pause-header">
+              <div class="shop-title">🏪 TOKO PERLENGKAPAN ELDORIA</div>
+              <div id="shop-gold" class="shop-gold">🪙 50 G</div>
+              <button id="btn-close-shop" class="close-btn">✕</button>
+            </div>
+            <div class="shop-mode-tabs">
+              <button id="shop-tab-buy" class="tab-btn active">BELI</button>
+              <button id="shop-tab-sell" class="tab-btn">JUAL</button>
+            </div>
+            <div id="shop-list" class="shop-list"></div>
+            <div id="shop-feedback" class="shop-feedback">Pilih barang untuk dibeli atau dijual.</div>
+          </div>
+        </div>
+
+        <!-- Help Modal -->
+        <div id="help-modal" class="modal-overlay hidden">
+          <div class="help-container rpg-box">
+            <div class="pause-header">
+              <div class="shop-title">📖 PANDUAN PETUALANG</div>
+              <button id="btn-close-help" class="close-btn">✕</button>
+            </div>
+            <div class="help-body">
+              <div class="help-section">
+                <h3>Kontrol Keyboard</h3>
+                <ul>
+                  <li><b>W A S D / Panah</b> : Bergerak &amp; navigasi menu</li>
+                  <li><b>Enter / Space / Z</b> : Bicara NPC, buka peti, konfirmasi</li>
+                  <li><b>M / Esc / X</b> : Buka/tutup menu &amp; batal</li>
+                </ul>
+              </div>
+              <div class="help-section">
+                <h3>Tips Bertahan Hidup</h3>
+                <ul>
+                  <li>Bicara dengan <b>Tetua Desa Eldoria</b> untuk memulai misi utama.</li>
+                  <li>Kalahkan monster di <b>Hutan Zamrud</b> untuk naik Level &amp; mengumpulkan Emas (G).</li>
+                  <li>Beli senjata dan zirah baru di <b>Toko</b>, lalu pakai melalui menu <b>TAS &amp; SENJATA</b>.</li>
+                  <li>Pulihkan HP &amp; MP di <b>Penginapan</b> (15 G) atau gunakan sihir <b>Sembuh</b>.</li>
+                  <li>Temukan <b>Kristal Cahaya</b> di Gua Kristal sebelum menantang <b>Kastil Kegelapan</b>!</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Game Over / Ending Screen -->
+        <div id="end-screen" class="overlay-screen hidden">
+          <div id="end-icon" class="title-emblem">💀</div>
+          <h2 id="end-title" class="game-logo">GUGUR DI MEDAN PERANG</h2>
+          <p id="end-desc" class="end-desc"></p>
+          <div id="end-stats" class="rpg-box end-stats hidden"></div>
+          <div class="end-actions">
+            <button id="btn-end-reload" class="menu-choice active">▶ KEMBALI KE DESA (SIMPANAN)</button>
+            <button id="btn-end-title" class="menu-choice">▶ LAYAR UTAMA</button>
+          </div>
+        </div>
+
+        <!-- Screen Flash / Fade -->
+        <div id="screen-fx"></div>
+      </div>
+
+      <!-- Compact Touch / Mouse Handheld Controller Dock -->
+      <section id="bottom-controls" aria-label="Kontrol Gamepad">
+        <div class="dpad" id="touch-dpad">
+          <button class="pad-btn up" data-dir="up" aria-label="Atas">▲</button>
+          <button class="pad-btn left" data-dir="left" aria-label="Kiri">◀</button>
+          <button class="pad-btn center" id="btn-pad-action" aria-label="Interaksi">●</button>
+          <button class="pad-btn right" data-dir="right" aria-label="Kanan">▶</button>
+          <button class="pad-btn down" data-dir="down" aria-label="Bawah">▼</button>
+        </div>
+        <div class="center-dock">
+          <div class="controls-legend">
+            <div><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> Jalan</div>
+            <div><kbd>SPACE</kbd> / <kbd>ENTER</kbd> Interaksi</div>
+            <div><kbd>M</kbd> / <kbd>ESC</kbd> Menu</div>
+          </div>
+          <div class="mobile-quick-pills">
+            <button id="btn-mobile-menu" class="pill-btn">MENU</button>
+            <button id="btn-mobile-save" class="pill-btn">SIMPAN</button>
+          </div>
+        </div>
+        <div class="action-pads">
+          <button id="btn-action-b" class="action-circle btn-b">B<span>MENU</span></button>
+          <button id="btn-action-a" class="action-circle btn-a">A<span>AKSI</span></button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Scripts loaded in deterministic order (works both on file:// and http://) -->
+  <script src="js/audio.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/maps.js"></script>
+  <script src="js/battle.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
