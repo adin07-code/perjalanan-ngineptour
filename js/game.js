@@ -65,6 +65,7 @@ window.RPG.Game = (function () {
     btnNewGame: document.getElementById('btn-new-game'),
     btnContinue: document.getElementById('btn-continue'),
     btnTitleHelp: document.getElementById('btn-title-help'),
+    btnDeleteSave: document.getElementById('btn-delete-save'),
     btnAudio: document.getElementById('btn-audio'),
     btnMenu: document.getElementById('btn-menu'),
     btnHelp: document.getElementById('btn-help'),
@@ -177,8 +178,29 @@ window.RPG.Game = (function () {
     }
   }
 
+  function deleteSave() {
+    try {
+      localStorage.removeItem(SAVE_KEY);
+      localStorage.removeItem('legenda_aetheria_save_v1');
+      updateContinueButton();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function updateContinueButton() {
-    els.btnContinue.disabled = !hasSave();
+    const saved = hasSave();
+    els.btnContinue.disabled = !saved;
+    if (els.btnDeleteSave) {
+      els.btnDeleteSave.classList.toggle('hidden', !saved);
+      els.btnDeleteSave.textContent = '🗑 HAPUS SIMPANAN';
+      delete els.btnDeleteSave.dataset.confirm;
+      if (!saved && els.btnDeleteSave.classList.contains('active')) {
+        els.btnDeleteSave.classList.remove('active');
+        els.btnNewGame.classList.add('active');
+      }
+    }
   }
 
   // ---------- SCREEN FX ----------
@@ -883,24 +905,63 @@ window.RPG.Game = (function () {
         </div>
       `;
     } else if (pauseTab === 'system') {
+      const savedExists = hasSave();
       c.innerHTML = `
         <div class="info-panel" style="display:flex; flex-direction:column; gap:10px;">
           <h4>SIMPAN &amp; PENGATURAN</h4>
-          <p>Simpan progres petualanganmu di browser kapan saja.</p>
-          <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <button id="btn-save-now" class="action-small-btn">💾 SIMPAN PERMAINAN</button>
-            <button id="btn-back-title" class="action-small-btn" style="background:#7d1e30;">🏠 KE LAYAR UTAMA</button>
+          <p>Simpan atau hapus progres petualanganmu di browser kapan saja.</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="btn-save-now" class="action-small-btn">💾 SIMPAN</button>
+            <button id="btn-delete-save-menu" class="action-small-btn btn-danger" ${savedExists ? '' : 'disabled'}>🗑 HAPUS SIMPANAN</button>
+            <button id="btn-back-title" class="action-small-btn" style="background:#4a3569;">🏠 LAYAR UTAMA</button>
           </div>
           <div id="save-status-msg" style="color:#54f09d; min-height:22px;"></div>
         </div>
       `;
+      const msgEl = document.getElementById('save-status-msg');
+      const delBtn = document.getElementById('btn-delete-save-menu');
+      let confirmTimer = null;
+
       document.getElementById('btn-save-now').addEventListener('click', () => {
         const ok = saveGame();
         Audio.sfx(ok ? 'confirm' : 'cancel');
-        document.getElementById('save-status-msg').textContent = ok
+        msgEl.style.color = ok ? '#54f09d' : '#ff6b78';
+        msgEl.textContent = ok
           ? '✔ Progres berhasil disimpan!'
           : '✖ Gagal menyimpan ke penyimpanan browser.';
+        if (ok && delBtn) {
+          delBtn.disabled = false;
+          delBtn.textContent = '🗑 HAPUS SIMPANAN';
+          delete delBtn.dataset.confirm;
+        }
       });
+
+      delBtn.addEventListener('click', () => {
+        if (!delBtn.dataset.confirm) {
+          delBtn.dataset.confirm = '1';
+          delBtn.textContent = '⚠️ YAKIN? TEKAN LAGI';
+          Audio.sfx('select');
+          msgEl.style.color = '#ffd166';
+          msgEl.textContent = 'Tekan sekali lagi untuk menghapus data simpanan secara permanen.';
+          clearTimeout(confirmTimer);
+          confirmTimer = setTimeout(() => {
+            delete delBtn.dataset.confirm;
+            delBtn.textContent = '🗑 HAPUS SIMPANAN';
+          }, 4000);
+          return;
+        }
+        clearTimeout(confirmTimer);
+        const ok = deleteSave();
+        Audio.sfx(ok ? 'cancel' : 'select');
+        delete delBtn.dataset.confirm;
+        delBtn.textContent = '🗑 HAPUS SIMPANAN';
+        delBtn.disabled = !hasSave();
+        msgEl.style.color = '#ff8fa3';
+        msgEl.textContent = ok
+          ? '✔ Data simpanan berhasil dihapus!'
+          : '✖ Gagal menghapus simpanan.';
+      });
+
       document.getElementById('btn-back-title').addEventListener('click', () => {
         closePauseMenu();
         returnToTitle();
@@ -1185,7 +1246,9 @@ window.RPG.Game = (function () {
 
     // ---------- UNIFIED MENU & ACTION NAVIGATION (KEYBOARD + GAMEPAD) ----------
     function moveSelection(selector, delta) {
-      const items = [...document.querySelectorAll(selector)].filter((el) => !el.disabled);
+      const items = [...document.querySelectorAll(selector)].filter(
+        (el) => !el.disabled && !el.classList.contains('hidden')
+      );
       if (items.length === 0) return;
       let idx = items.findIndex((el) => el.classList.contains('active') || el.classList.contains('selected'));
       if (idx < 0) idx = 0;
@@ -1318,6 +1381,31 @@ window.RPG.Game = (function () {
     els.btnNewGame.addEventListener('click', startNewGame);
     els.btnContinue.addEventListener('click', continueGame);
     els.btnTitleHelp.addEventListener('click', openHelp);
+
+    let titleDelTimer = null;
+    if (els.btnDeleteSave) {
+      els.btnDeleteSave.addEventListener('click', () => {
+        Audio.unlock();
+        if (!els.btnDeleteSave.dataset.confirm) {
+          els.btnDeleteSave.dataset.confirm = '1';
+          els.btnDeleteSave.textContent = '⚠️ YAKIN HAPUS? TEKAN LAGI';
+          Audio.sfx('select');
+          clearTimeout(titleDelTimer);
+          titleDelTimer = setTimeout(() => {
+            if (els.btnDeleteSave.dataset.confirm) {
+              delete els.btnDeleteSave.dataset.confirm;
+              els.btnDeleteSave.textContent = '🗑 HAPUS SIMPANAN';
+            }
+          }, 4000);
+          return;
+        }
+        clearTimeout(titleDelTimer);
+        deleteSave();
+        Audio.sfx('cancel');
+        if (navigator.vibrate) navigator.vibrate(25);
+        showZoneBanner('🗑 SIMPANAN DIHAPUS', 'Data petualangan lama telah dibersihkan.');
+      });
+    }
 
     // Top HUD buttons
     els.btnAudio.addEventListener('click', () => {

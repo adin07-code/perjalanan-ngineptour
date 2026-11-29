@@ -190,7 +190,7 @@ body {
   padding: 8px 20px;
   text-align: center;
   pointer-events: none;
-  z-index: 25;
+  z-index: 65;
   animation: bannerPop 0.3s ease-out;
 }
 
@@ -392,6 +392,28 @@ body {
 .menu-choice:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+.menu-choice.menu-danger {
+  color: #ffb3bd;
+  border-color: rgba(255, 92, 108, 0.35);
+}
+
+.menu-choice.menu-danger:hover:not(:disabled),
+.menu-choice.menu-danger.active:not(:disabled) {
+  background: rgba(255, 77, 109, 0.25);
+  border-color: #ff5c6c;
+  color: #ffd6dc;
+}
+
+.action-small-btn.btn-danger {
+  background: #8a1d32;
+  border-color: #ff99ac;
+}
+
+.action-small-btn.btn-danger:hover:not(:disabled) {
+  background: #b52541;
+  border-color: #ffd166;
 }
 
 .title-hint {
