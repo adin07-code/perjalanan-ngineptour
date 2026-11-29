@@ -1520,7 +1520,7 @@ kbd {
     max-width: calc(100vw - 270px);
     aspect-ratio: 672 / 480;
     border-width: 3px;
-    z-index: 2;
+    z-index: 6;
   }
 
   /* Compact in-canvas UI for ~320-380px landscape height */
@@ -1698,6 +1698,7 @@ kbd {
     justify-content: space-between;
     align-items: center;
     padding: 0;
+    pointer-events: none;
   }
 
   .dpad,

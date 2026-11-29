@@ -1168,6 +1168,62 @@ window.RPG.Game = (function () {
   function bindEvents() {
     Battle.bindDOM();
 
+    // ---------- UNIFIED MENU & ACTION NAVIGATION (KEYBOARD + GAMEPAD) ----------
+    function moveSelection(selector, delta) {
+      const items = [...document.querySelectorAll(selector)].filter((el) => !el.disabled);
+      if (items.length === 0) return;
+      let idx = items.findIndex((el) => el.classList.contains('active') || el.classList.contains('selected'));
+      if (idx < 0) idx = 0;
+      const cls = items[0].classList.contains('dialog-choice-btn') ? 'selected' : 'active';
+      items.forEach((el) => el.classList.remove(cls));
+      const next = (idx + delta + items.length) % items.length;
+      items[next].classList.add(cls);
+      Audio.sfx('select');
+    }
+
+    function handleNavDirection(dir) {
+      if (mode === 'title') {
+        if (dir === 'up' || dir === 'left') moveSelection('#title-screen .menu-choice', -1);
+        else if (dir === 'down' || dir === 'right') moveSelection('#title-screen .menu-choice', 1);
+      } else if (mode === 'dialog' && !els.dialogChoices.classList.contains('hidden')) {
+        if (dir === 'up' || dir === 'left') moveSelection('#dialog-choices .dialog-choice-btn', -1);
+        else if (dir === 'down' || dir === 'right') moveSelection('#dialog-choices .dialog-choice-btn', 1);
+      } else if (mode === 'end') {
+        if (dir === 'up' || dir === 'left') moveSelection('#end-screen .menu-choice', -1);
+        else if (dir === 'down' || dir === 'right') moveSelection('#end-screen .menu-choice', 1);
+      }
+    }
+
+    function handlePrimaryAction() {
+      if (mode === 'title') {
+        const activeBtn = document.querySelector('#title-screen .menu-choice.active:not(:disabled)') || els.btnNewGame;
+        activeBtn.click();
+      } else if (mode === 'dialog') {
+        if (!els.dialogChoices.classList.contains('hidden')) {
+          const sel = document.querySelector('#dialog-choices .dialog-choice-btn.selected') ||
+            document.querySelector('#dialog-choices .dialog-choice-btn');
+          if (sel) sel.click();
+        } else {
+          interact();
+        }
+      } else if (mode === 'explore') {
+        interact();
+      } else if (mode === 'end') {
+        const activeBtn = document.querySelector('#end-screen .menu-choice.active') || els.btnEndReload;
+        activeBtn.click();
+      } else if (mode === 'help') {
+        closeHelp();
+      }
+    }
+
+    function handleSecondaryAction() {
+      if (mode === 'explore') openPauseMenu();
+      else if (mode === 'pause') closePauseMenu();
+      else if (mode === 'shop') closeShop();
+      else if (mode === 'help') closeHelp();
+      else if (mode === 'dialog') advanceDialog();
+    }
+
     window.addEventListener('keydown', (e) => {
       Audio.unlock();
       const k = e.key.toLowerCase();
@@ -1176,20 +1232,27 @@ window.RPG.Game = (function () {
         e.preventDefault();
       }
 
-      if (k === 'arrowup' || k === 'w') keys.up = true;
-      if (k === 'arrowdown' || k === 's') keys.down = true;
-      if (k === 'arrowleft' || k === 'a') keys.left = true;
-      if (k === 'arrowright' || k === 'd') keys.right = true;
+      if (k === 'arrowup' || k === 'w') {
+        if (!keys.up) handleNavDirection('up');
+        keys.up = true;
+      }
+      if (k === 'arrowdown' || k === 's') {
+        if (!keys.down) handleNavDirection('down');
+        keys.down = true;
+      }
+      if (k === 'arrowleft' || k === 'a') {
+        if (!keys.left) handleNavDirection('left');
+        keys.left = true;
+      }
+      if (k === 'arrowright' || k === 'd') {
+        if (!keys.right) handleNavDirection('right');
+        keys.right = true;
+      }
 
       if (k === 'enter' || k === ' ' || k === 'z') {
-        if (mode === 'explore' || mode === 'dialog') {
-          interact();
-        }
+        handlePrimaryAction();
       } else if (k === 'escape' || k === 'm' || k === 'x') {
-        if (mode === 'explore') openPauseMenu();
-        else if (mode === 'pause') closePauseMenu();
-        else if (mode === 'shop') closeShop();
-        else if (mode === 'help') closeHelp();
+        handleSecondaryAction();
       }
     });
 
@@ -1375,6 +1438,7 @@ window.RPG.Game = (function () {
         keys[dir] = true;
         if (dpadBtns[dir]) dpadBtns[dir].classList.add('pressed');
         if (navigator.vibrate) navigator.vibrate(8);
+        handleNavDirection(dir);
       }
     }
 
@@ -1395,7 +1459,7 @@ window.RPG.Game = (function () {
         Audio.unlock();
         if (e.target.id === 'btn-pad-action') {
           if (navigator.vibrate) navigator.vibrate(12);
-          if (mode === 'explore' || mode === 'dialog') interact();
+          handlePrimaryAction();
           return;
         }
         dpadPointerId = e.pointerId;
@@ -1427,16 +1491,13 @@ window.RPG.Game = (function () {
       if (e) e.preventDefault();
       Audio.unlock();
       if (navigator.vibrate) navigator.vibrate(12);
-      if (mode === 'explore' || mode === 'dialog') interact();
+      handlePrimaryAction();
     };
     const triggerB = (e) => {
       if (e) e.preventDefault();
       Audio.unlock();
       if (navigator.vibrate) navigator.vibrate(10);
-      if (mode === 'explore') openPauseMenu();
-      else if (mode === 'pause') closePauseMenu();
-      else if (mode === 'shop') closeShop();
-      else if (mode === 'help') closeHelp();
+      handleSecondaryAction();
     };
     document.getElementById('btn-action-a').addEventListener('pointerdown', triggerA);
     document.getElementById('btn-action-b').addEventListener('pointerdown', triggerB);
