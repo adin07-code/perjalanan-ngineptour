@@ -1,5 +1,5 @@
 /* =========================================================
-   LEGENDA AETHERIA — Main Exploration, UI & Game Loop Engine
+   PERJALANAN NGINEPTOUR — Main Exploration, UI & Game Loop Engine
    ========================================================= */
 
 window.RPG = window.RPG || {};

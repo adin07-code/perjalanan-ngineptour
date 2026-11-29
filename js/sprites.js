@@ -1,5 +1,5 @@
 /* =========================================================
-   LEGENDA AETHERIA — Procedural 16-Bit Pixel-Art Renderer
+   PERJALANAN NGINEPTOUR — Procedural 16-Bit Pixel-Art Renderer
    ========================================================= */
 
 window.RPG = window.RPG || {};

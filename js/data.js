@@ -1,5 +1,5 @@
 /* =========================================================
-   LEGENDA AETHERIA — Game Data (Items, Spells, Enemies, Quests)
+   PERJALANAN NGINEPTOUR — Game Data (Items, Spells, Enemies, Quests)
    ========================================================= */
 
 window.RPG = window.RPG || {};

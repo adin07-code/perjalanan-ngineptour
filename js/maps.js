@@ -1,5 +1,5 @@
 /* =========================================================
-   LEGENDA AETHERIA — Interconnected World Maps
+   PERJALANAN NGINEPTOUR — Interconnected World Maps
    ========================================================= */
 
 window.RPG = window.RPG || {};

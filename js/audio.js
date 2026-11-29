@@ -1,5 +1,5 @@
 /* =========================================================
-   LEGENDA AETHERIA — Retro Chiptune Web Audio Engine
+   PERJALANAN NGINEPTOUR — Retro Chiptune Web Audio Engine
    ========================================================= */
 
 window.RPG = window.RPG || {};

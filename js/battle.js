@@ -1,5 +1,5 @@
 /* =========================================================
-   LEGENDA AETHERIA — Turn-Based Classic JRPG Battle System
+   PERJALANAN NGINEPTOUR — Turn-Based Classic JRPG Battle System
    ========================================================= */
 
 window.RPG = window.RPG || {};
