@@ -469,7 +469,7 @@ window.RPG.Renderer3D = (function () {
   function loadLunaTex(path) {
     if (!imgTexLoader && window.THREE) imgTexLoader = new THREE.TextureLoader();
     if (!lunaTexCache[path]) {
-      const tex = imgTexLoader.load(path + '?v=22');
+      const tex = imgTexLoader.load(path + '?v=23');
       tex.minFilter = THREE.LinearFilter;
       tex.magFilter = THREE.LinearFilter;
       lunaTexCache[path] = tex;
@@ -770,6 +770,14 @@ window.RPG.Renderer3D = (function () {
       sunLight.intensity = 0.58;
       heroPointLight.color.setHex(0xffa94d);
       heroPointLight.intensity = 0.9;
+    } else if (mapData.id === 'hutan_jamur') {
+      scene.background = new THREE.Color(0x45a38e);
+      scene.fog = new THREE.Fog(0x64bfa3, 14, 38);
+      hemiLight.color.setHex(0xd4ffef);
+      hemiLight.groundColor.setHex(0x2b5c3b);
+      sunLight.intensity = 0.86;
+      heroPointLight.color.setHex(0xffd6a5);
+      heroPointLight.intensity = 0.25;
     } else {
       scene.background = new THREE.Color(0x52b2f0);
       scene.fog = new THREE.Fog(0x88d4fc, 16, 42);
@@ -792,12 +800,19 @@ window.RPG.Renderer3D = (function () {
     const tileBox = new THREE.BoxGeometry(1, 0.06, 1);
     const wallBox = new THREE.BoxGeometry(1, 1.75, 1);
     const cobbleMat = mat(0xffffff, { map: getWorldTexture('cobble'), roughness: 0.88 });
-    const waterMat = mat(0x2494cc, { roughness: 0.18, metalness: 0.12, transparent: true, opacity: 0.88 });
+    const waterMat = mapData.id === 'gua_kristal'
+      ? mat(0x48e5ff, { emissive: 0x00b4d8, emissiveIntensity: 0.65, roughness: 0.15, transparent: true, opacity: 0.92 })
+      : mat(0x2494cc, { roughness: 0.18, metalness: 0.12, transparent: true, opacity: 0.88 });
     const lavaMat = mat(0xff4d00, { emissive: 0xd93800, emissiveIntensity: 0.85, roughness: 0.4 });
     const carpetMat = mat(0xa81622, { roughness: 0.82 });
+    const fenceMat = mat(0x9c6644, { roughness: 0.85 });
+    const hayMat = mat(0xe9c46a, { roughness: 0.9 });
+    const railWoodMat = mat(0x6b4226, { roughness: 0.88 });
+    const railIronMat = mat(0xb8c4d4, { metalness: 0.72, roughness: 0.3 });
     let fountainBuilt = false;
     let shopBuilt = false;
     let innBuilt = false;
+    const portalBuilt = new Set();
 
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
@@ -826,7 +841,7 @@ window.RPG.Renderer3D = (function () {
           m.position.set(x, -0.02, y);
           activeGroup.add(m);
         } else if (ch === '=') {
-          const m = new THREE.Mesh(new THREE.BoxGeometry(1, 0.15, 1), mat(0x965d2e));
+          const m = new THREE.Mesh(new THREE.BoxGeometry(1, 0.15, 1), mat(mapData.id === 'gua_kristal' ? 0x7a809c : 0x965d2e));
           m.position.set(x, 0.05, y); m.receiveShadow = true;
           activeGroup.add(m);
         } else if (ch === 'T') {
@@ -848,6 +863,65 @@ window.RPG.Renderer3D = (function () {
             sp.position.set(x + 1.0, 2.05, y + 0.5);
             activeGroup.add(sp);
           }
+        } else if (ch === 'O') {
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: loadLunaTex('assets/world/potion_shop.png'), transparent: true, alphaTest: 0.06 }));
+          sp.scale.set(2.95, 2.95, 1);
+          sp.position.set(x, 1.45, y);
+          activeGroup.add(sp);
+        } else if (ch === 'b') {
+          const wm = new THREE.Mesh(tileBox, waterMat);
+          wm.position.set(x, -0.02, y);
+          activeGroup.add(wm);
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: loadLunaTex('assets/world/sailboat.png'), transparent: true, alphaTest: 0.06 }));
+          sp.scale.set(2.15, 2.15, 1);
+          sp.position.set(x, 1.0, y);
+          activeGroup.add(sp);
+          worldAnimObjs.push({ mesh: sp, type: 'bob', baseY: 1.0, phase: x * 0.9 });
+        } else if (ch === 'M') {
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: loadLunaTex('assets/world/windmill.png'), transparent: true, alphaTest: 0.06 }));
+          sp.scale.set(3.4, 3.4, 1);
+          sp.position.set(x, 1.68, y);
+          activeGroup.add(sp);
+        } else if (ch === 'y') {
+          const bale = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.72, 12), hayMat);
+          bale.rotation.z = Math.PI / 2;
+          bale.position.set(x, 0.36, y);
+          bale.castShadow = true;
+          activeGroup.add(bale);
+        } else if (ch === 'n') {
+          const fg = new THREE.Group();
+          [-0.36, 0.36].forEach((px) => {
+            const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.62, 0.12), fenceMat);
+            p.position.set(px, 0.31, 0);
+            fg.add(p);
+          });
+          const bar1 = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.09, 0.08), fenceMat);
+          bar1.position.set(0, 0.46, 0);
+          const bar2 = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.09, 0.08), fenceMat);
+          bar2.position.set(0, 0.24, 0);
+          fg.add(bar1, bar2);
+          fg.position.set(x, 0, y);
+          activeGroup.add(fg);
+        } else if (ch === 'G') {
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: loadLunaTex('assets/world/giant_mushroom.png'), transparent: true, alphaTest: 0.06 }));
+          sp.scale.set(2.95, 2.95, 1);
+          sp.position.set(x, 1.45, y);
+          activeGroup.add(sp);
+        } else if (ch === 'm') {
+          // Minecart Railway Tracks in Crystal Cave
+          const rg = new THREE.Group();
+          for (let ti = -1; ti <= 1; ti++) {
+            const tie = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.05, 0.14), railWoodMat);
+            tie.position.set(0, 0.03, ti * 0.3);
+            rg.add(tie);
+          }
+          [-0.24, 0.24].forEach((rx) => {
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 1.0), railIronMat);
+            rail.position.set(rx, 0.06, 0);
+            rg.add(rail);
+          });
+          rg.position.set(x, 0, y);
+          activeGroup.add(rg);
         } else if (ch === 'F') {
           const m = new THREE.Mesh(tileBox, cobbleMat);
           m.position.set(x, 0.01, y); m.receiveShadow = true;
@@ -870,14 +944,12 @@ window.RPG.Renderer3D = (function () {
           rock.position.set(x, 0.85, y); rock.castShadow = true;
           activeGroup.add(rock);
         } else if (ch === '*') {
-          const crys = new THREE.Mesh(
-            new THREE.OctahedronGeometry(0.42, 0),
-            mat(0x80ffdb, { emissive: 0x00b4d8, emissiveIntensity: 0.85, roughness: 0.15 })
-          );
-          crys.scale.set(0.75, 1.5, 0.75);
-          crys.position.set(x, 0.72, y);
-          activeGroup.add(crys);
-          worldAnimObjs.push({ mesh: crys, type: 'spin' });
+          // Illustrated Glowing Cyan-Amethyst Crystal Cluster from Sheet 3!
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: loadLunaTex('assets/world/crystal_cluster.png'), transparent: true, alphaTest: 0.06 }));
+          sp.scale.set(2.05, 2.05, 1);
+          sp.position.set(x, 1.0, y);
+          activeGroup.add(sp);
+          worldAnimObjs.push({ mesh: sp, type: 'bob', baseY: 1.0, phase: (x + y) * 0.7 });
         } else if (ch === 'W' || ch === 't') {
           const wall = new THREE.Mesh(wallBox, mat(0x282438, { roughness: 0.85 }));
           wall.position.set(x, 0.85, y); wall.castShadow = true;
@@ -897,24 +969,78 @@ window.RPG.Renderer3D = (function () {
           m.position.set(x, -0.02, y);
           activeGroup.add(m);
         } else if (ch === 'P' || ch === '>') {
+          // Glowing Blue Stone Warp Portal Arch from Sheet 3!
+          const pKey = `${x}_${y}`;
+          if (!portalBuilt.has(pKey)) {
+            let px = x;
+            let py = y;
+            if (x + 1 < W && rows[y][x + 1] === ch) {
+              portalBuilt.add(`${x + 1}_${y}`);
+              px = x + 0.5;
+            } else if (y + 1 < H && rows[y + 1][x] === ch) {
+              portalBuilt.add(`${x}_${y + 1}`);
+              py = y + 0.5;
+            }
+            portalBuilt.add(pKey);
+            const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: loadLunaTex('assets/world/warp_portal.png'), transparent: true, alphaTest: 0.06 }));
+            sp.scale.set(2.15, 2.15, 1);
+            sp.position.set(px, 1.05, py);
+            activeGroup.add(sp);
+            worldAnimObjs.push({ mesh: sp, type: 'bob', baseY: 1.05, phase: x });
+          }
           const ring = new THREE.Mesh(
-            new THREE.TorusGeometry(0.42, 0.08, 8, 20),
-            mat(ch === 'P' ? 0x9d4edd : 0x80ffdb, { emissive: ch === 'P' ? 0x7209b7 : 0x00b4d8, emissiveIntensity: 0.9 })
+            new THREE.RingGeometry(0.32, 0.48, 22),
+            new THREE.MeshBasicMaterial({ color: 0x66e0ff, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })
           );
-          ring.rotation.x = Math.PI / 2;
-          ring.position.set(x, 0.14, y);
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.set(x, 0.06, y);
           activeGroup.add(ring);
           worldAnimObjs.push({ mesh: ring, type: 'spinZ' });
         } else if (ch === '+') {
-          const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.35, 10), mat(0xb8c2d1));
-          ped.position.set(x, 0.18, y);
-          const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), mat(0x80ffdb, { emissive: 0x4cc9f0, emissiveIntensity: 1 }));
-          gem.position.set(x, 0.85, y);
-          activeGroup.add(ped, gem);
-          worldAnimObjs.push({ mesh: gem, type: 'spin' });
+          if (mapData.id === 'gua_kristal' && x > 12) {
+            // Crystal Boss Arena Giant Pedestal Crystal from Sheet 3!
+            const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.55, 0.22, 24), mat(0x9a9bb8, { roughness: 0.6 }));
+            ped.position.set(x, 0.11, y);
+            const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: loadLunaTex('assets/world/boss_crystal.png'), transparent: true, alphaTest: 0.06 }));
+            sp.scale.set(2.75, 2.75, 1);
+            sp.position.set(x, 1.6, y);
+            activeGroup.add(ped, sp);
+            worldAnimObjs.push({ mesh: sp, type: 'bob', baseY: 1.6, phase: 0 });
+          } else {
+            const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.35, 10), mat(0xb8c2d1));
+            ped.position.set(x, 0.18, y);
+            const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), mat(0x80ffdb, { emissive: 0x4cc9f0, emissiveIntensity: 1 }));
+            gem.position.set(x, 0.85, y);
+            activeGroup.add(ped, gem);
+            worldAnimObjs.push({ mesh: gem, type: 'spin' });
+          }
         }
       }
     }
+
+    // Scenic Ambient Wild Mobs hopping gently in the fields (matches Sheet 3 live world!)
+    const scenicMobs = [];
+    if (mapData.id === 'hutan_zamrud') {
+      scenicMobs.push(
+        { img: 'assets/monsters/slime.png', x: 4.5, y: 11.2, s: 1.05 },
+        { img: 'assets/monsters/slime.png', x: 6.2, y: 10.4, s: 0.92 },
+        { img: 'assets/monsters/wolf.png', x: 17.5, y: 9.8, s: 1.1 },
+        { img: 'assets/monsters/wolf.png', x: 18.8, y: 10.8, s: 1.02 }
+      );
+    } else if (mapData.id === 'hutan_jamur') {
+      scenicMobs.push(
+        { img: 'assets/monsters/mushroom.png', x: 4.5, y: 4.2, s: 1.05 },
+        { img: 'assets/monsters/mushroom.png', x: 16.5, y: 3.5, s: 1.0 },
+        { img: 'assets/monsters/goblin.png', x: 5.5, y: 10.5, s: 1.05 }
+      );
+    }
+    scenicMobs.forEach((mob, idx) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: loadLunaTex(mob.img), transparent: true, alphaTest: 0.06 }));
+      sp.scale.set(mob.s, mob.s, 1);
+      sp.position.set(mob.x, mob.s * 0.45, mob.y);
+      activeGroup.add(sp);
+      worldAnimObjs.push({ mesh: sp, type: 'hop', baseY: mob.s * 0.45, phase: idx * 1.4 });
+    });
 
     (mapData.chests || []).forEach((chest) => {
       const c3d = createChest3D(!!state.openedChests[chest.id]);
@@ -1110,6 +1236,8 @@ window.RPG.Renderer3D = (function () {
       if (o.type === 'spin') o.mesh.rotation.y += 0.03;
       else if (o.type === 'spinZ') o.mesh.rotation.z += 0.04;
       else if (o.type === 'flicker') o.mesh.scale.setScalar(0.92 + Math.sin(tick * 0.35) * 0.12);
+      else if (o.type === 'bob') o.mesh.position.y = o.baseY + Math.sin(tick * 0.07 + (o.phase || 0)) * 0.08;
+      else if (o.type === 'hop') o.mesh.position.y = o.baseY + Math.abs(Math.sin(tick * 0.11 + (o.phase || 0))) * 0.18;
     });
 
     // More dramatic, lower MMORPG 3D over-the-shoulder follow camera!

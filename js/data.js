@@ -422,27 +422,27 @@ window.RPG.Data = {
   QUESTS: [
     {
       id: 'talk_elder',
-      title: 'Panggilan Tetua Desa',
-      short: 'Bicara dengan Tetua Aldric di Desa Eldoria',
-      desc: 'Tetua Aldric menunggumu di dekat air mancur pusat Desa Eldoria. Temui beliau untuk mengetahui ancaman yang menimpa kerajaan.'
+      title: 'Panggilan Tetua Alker Harbor',
+      short: 'Bicara dengan Tetua Aldric di Alker Harbor Town',
+      desc: 'Tetua Aldric menunggumu di dekat Air Mancur Pusat Alker Harbor Town. Temui beliau untuk memulai petualanganmu.'
     },
     {
       id: 'get_crystal',
-      title: 'Kristal Cahaya di Gua Kristal',
-      short: 'Temukan Kristal Cahaya di Gua Kristal (Timur Hutan)',
-      desc: 'Keluar ke utara menuju Hutan Zamrud, lalu jelajahi Gua Kristal di sebelah timur. Kalahkan Penjaga Kristal untuk merebut Kristal Cahaya!'
+      title: 'Kristal Cahaya di Crystal Cave',
+      short: 'Jelajahi Green Hill -> Mushroom Forest -> Crystal Cave',
+      desc: 'Keluar utara ke Green Hill Valley, seberangi jembatan timur ke Mushroom Forest, lalu masuk Dungeon Crystal Cave dan kalahkan Bayi Gryphon untuk merebut Kristal Cahaya!'
     },
     {
       id: 'defeat_malakor',
-      title: 'Tantang Raja Iblis Malakor',
-      short: 'Masuki Kastil Kegelapan (Utara Hutan) & kalahkan Malakor',
-      desc: 'Dengan Kristal Cahaya di tanganmu, segel Kastil Kegelapan di utara Hutan Zamrud kini terbuka. Kalahkan Raja Iblis Malakor untuk menyelamatkan NginepTour!'
+      title: 'Tantang Raja Gryphon Malakor',
+      short: 'Masuki Kastil Kegelapan (Utara Green Hill) & kalahkan Malakor',
+      desc: 'Dengan Kristal Cahaya di tanganmu, segel Kastil Kegelapan di utara Green Hill Valley kini terbuka. Kalahkan Raja Gryphon Malakor untuk menyelamatkan NginepTour!'
     },
     {
       id: 'completed',
       title: 'Pahlawan NginepTour',
       short: 'Kedamaian telah kembali ke NginepTour!',
-      desc: 'Kamu telah mengalahkan Raja Iblis Malakor dan mengembalikan cahaya ke seluruh negeri.'
+      desc: 'Kamu telah mengalahkan Raja Gryphon Malakor dan mengembalikan cahaya ke seluruh negeri.'
     }
   ]
 };

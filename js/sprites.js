@@ -83,7 +83,7 @@ window.RPG.Sprites = (function () {
         try { cb(); } catch {}
       });
     };
-    im.src = src + '?v=22';
+    im.src = src + '?v=23';
   });
 
   Object.entries(MONSTER_FILES).forEach(([key, src]) => {
@@ -92,7 +92,7 @@ window.RPG.Sprites = (function () {
       monsterImages[key] = im;
       delete enemyCache[key];
     };
-    im.src = src + '?v=22';
+    im.src = src + '?v=23';
   });
 
   Object.entries(PET_FILES).forEach(([key, src]) => {
@@ -100,7 +100,7 @@ window.RPG.Sprites = (function () {
     im.onload = () => {
       petImages[key] = im;
     };
-    im.src = src + '?v=22';
+    im.src = src + '?v=23';
   });
 
   function onReady(cb) {

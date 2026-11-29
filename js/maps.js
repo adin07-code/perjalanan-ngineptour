@@ -6,7 +6,7 @@ window.RPG = window.RPG || {};
 
 window.RPG.Maps = (function () {
   const SOLID_TILES = new Set([
-    '~', 'T', 'R', 'B', 'H', 'D', 'S', 'F', '#', '*', 'W', 'L', 't', '+'
+    '~', 'T', 'R', 'B', 'O', 'H', 'D', 'S', 'F', '#', '*', 'W', 'L', 't', '+', 'b', 'M', 'y', 'n', 'G'
   ]);
 
   const TILE_MAP = {
@@ -19,10 +19,17 @@ window.RPG.Maps = (function () {
     'T': 'tree',
     'R': 'roof_red',
     'B': 'roof_blue',
+    'O': 'potion_shop',
     'H': 'house_wall',
     'D': 'door',
     'S': 'sign',
     'F': 'fountain',
+    'b': 'boat',
+    'M': 'windmill',
+    'y': 'hay',
+    'n': 'fence',
+    'G': 'giant_mushroom',
+    'm': 'rail',
     '_': 'cave_floor',
     '#': 'cave_wall',
     '*': 'crystal',
@@ -39,28 +46,28 @@ window.RPG.Maps = (function () {
   const MAPS = {
     desa_eldoria: {
       id: 'desa_eldoria',
-      name: 'Desa Eldoria',
-      subtitle: 'Desa Damai di Lembah Cahaya',
+      name: 'Alker Harbor Town',
+      subtitle: 'Kota Pelabuhan Damai — Safe Zone',
       bgm: 'village',
       battleBg: 'forest',
       encounterRate: 0,
       encounters: [],
-      // 20 x 15
+      // 20 x 15 — Alker Harbor with Central Fountain, Shops, Guild Hall, Docks & Sailboats
       layout: [
-        'TTTTTTTTTppTTTTTTTTT',
+        'TTTTTTTTTPPTTTTTTTTT',
         'T..f....pppp....f..T',
         'T..RRR..Spp...BBB..T',
         'T..HDH..pppp..HDH..T',
         'T..ppp..pppp..ppp..T',
         'T..pppppppppppppp..T',
         'T..p....pppp....p..T',
-        'T..p.f..pFFp..f.p..T',
+        'T.Op.f..pFFp..f.p..T',
         'T..p....pppp....p..T',
         'T..pppppppppppppp..T',
         'T.f.....pppp.....f.T',
-        'T..~~~..pppp..~~~..T',
-        'T..~~~..pppp..~~~..T',
-        'T..f....pppp....f..T',
+        'T.~~~=~~pppp~~=~~~.T',
+        'T.~b~=~~pppp~~=~b~.T',
+        'T.~~~~~~pppp~~~~~~.T',
         'TTTTTTTTTTTTTTTTTTTT'
       ],
       portals: [
@@ -68,17 +75,17 @@ window.RPG.Maps = (function () {
         { x: 10, y: 0, toMap: 'hutan_zamrud', toX: 10, toY: 13, dir: 'up' }
       ],
       signs: [
-        { x: 8, y: 2, text: 'Papan Petunjuk: Utara -> Hutan Zamrud. Waspada monster liar di semak tinggi!' },
-        { x: 9, y: 7, text: 'Air Mancur Cahaya Eldoria. Airnya berkilau jernih dan menenangkan hati.' },
-        { x: 10, y: 7, text: 'Air Mancur Cahaya Eldoria. Konon membawa keberuntungan bagi para petualang.' }
+        { x: 8, y: 2, text: 'Warp Portal Utara -> Green Hill Valley (Lv. 1–4 Field). Lanjut ke timur menuju Mushroom Forest & Crystal Cave!' },
+        { x: 9, y: 7, text: 'Air Mancur Pusat Alker Harbor. Airnya berkilau jernih membawa keberuntungan bagi para petualang.' },
+        { x: 10, y: 7, text: 'Alker Harbor Market Square — kunjungi Toko Senjata, Toko Ramuan & Guild Hall!' }
       ],
       chests: [
         {
           id: 'village_chest_1',
           x: 1,
-          y: 12,
+          y: 9,
           reward: { gold: 45, items: [{ id: 'potion', qty: 2 }] },
-          message: 'Menemukan 45 G dan 2x Ramuan HP di peti tersembunyi!'
+          message: 'Menemukan 45 G dan 2x Ramuan HP di peti dermaga Alker Harbor!'
         }
       ],
       npcs: [
@@ -127,8 +134,8 @@ window.RPG.Maps = (function () {
           dir: 'left',
           type: 'talk',
           dialog: [
-            'Hati-hati di luar sana, {name}! Hutan Zamrud sekarang dipenuhi Slime Biru, Torto, Wooly, dan Jamur Mushy!',
-            'Jangan lupa pilih Pet & Tungganganmu di menu PET & MOUNT agar petualanganmu makin cepat dan seru!'
+            'Selamat datang di Alker Harbor, {name}! Di utara ada Green Hill Valley yang dipenuhi Slime Biru & Domba Wooly.',
+            'Jangan lupa pilih Pet & Mount di menu PET & MOUNT agar petualanganmu ke Mushroom Forest & Crystal Cave makin cepat!'
           ]
         }
       ]
@@ -136,36 +143,36 @@ window.RPG.Maps = (function () {
 
     hutan_zamrud: {
       id: 'hutan_zamrud',
-      name: 'Hutan Zamrud',
-      subtitle: 'Hutan Liar Penuh Monster',
+      name: 'Green Hill Valley',
+      subtitle: 'Lembah Kincir Angin — Lv. 1–4 Field',
       bgm: 'forest',
       battleBg: 'forest',
-      encounterRate: 0.16,
+      encounterRate: 0.15,
       encounterTiles: [','],
-      encounters: ['slime', 'goblin', 'wolf', 'mushroom'],
-      // 22 x 15
+      encounters: ['slime', 'goblin', 'wolf'],
+      // 22 x 15 — Windmill Farm, River Crossing, Slime Spawns & Sheep Meadow
       layout: [
         'TTTTTTTTTTPPTTTTTTTTTT',
-        'T,,,...T..pp..T..,,,.T',
-        'T,,..f.T.pppp.T.f,,,.T',
-        'T..,,,...p,,p...,,,..T',
+        'T..y...T..pp..T..y...T',
+        'T..M.y.T.pppp.T..M.f.T',
+        'T..nnn...p,,p...,,,..T',
         'T..,,,,,pp,,pp~..,,,.T',
-        'T.TT..pppppp..~...TT.T',
+        'T.yy..pppppp..~...f..T',
         'T..,,,p..,,,..=ppppp>T',
         'T..,,,p..,,,..=ppppp>T',
-        'T..,,,p..f....~..,,,.T',
-        'T...,,pppppp..~..,,,.T',
-        'T.f.,,,,pp,,..~..,,,.T',
-        'T..,,,,,pp,,..~..,,,.T',
-        'T...,,,Spp....~...f..T',
+        'T..,,,p..f....~..nnn.T',
+        'T...,,pppppp..~.n,,,nT',
+        'T.f.,,,,pp,,..~.n,,,nT',
+        'T..,,,,,pp,,..~.n,,,nT',
+        'T...,,,Spp....~..f...T',
         'T..f....pppp..~..,,,.T',
-        'TTTTTTTTTppTTTTTTTTTTT'
+        'TTTTTTTTTPPTTTTTTTTTTT'
       ],
       portals: [
         { x: 9, y: 14, toMap: 'desa_eldoria', toX: 9, toY: 1, dir: 'down' },
         { x: 10, y: 14, toMap: 'desa_eldoria', toX: 10, toY: 1, dir: 'down' },
-        { x: 20, y: 6, toMap: 'gua_kristal', toX: 1, toY: 7, dir: 'right' },
-        { x: 20, y: 7, toMap: 'gua_kristal', toX: 1, toY: 7, dir: 'right' },
+        { x: 20, y: 6, toMap: 'hutan_jamur', toX: 1, toY: 6, dir: 'right' },
+        { x: 20, y: 7, toMap: 'hutan_jamur', toX: 1, toY: 7, dir: 'right' },
         { x: 10, y: 0, toMap: 'kastil_kegelapan', toX: 9, toY: 13, dir: 'up', requiresItem: 'crystal_of_light' },
         { x: 11, y: 0, toMap: 'kastil_kegelapan', toX: 10, toY: 13, dir: 'up', requiresItem: 'crystal_of_light' }
       ],
@@ -173,23 +180,85 @@ window.RPG.Maps = (function () {
         {
           x: 7,
           y: 12,
-          text: 'Utara: Gerbang Kastil Kegelapan (Tersegel). Timur seberang jembatan: Gua Kristal.'
+          text: 'Green Hill Valley — Selatan: Alker Harbor | Timur (Jembatan): Mushroom Forest | Utara: Kastil Kegelapan (Tersegel).'
         }
       ],
       chests: [
         {
           id: 'forest_chest_1',
-          x: 2,
+          x: 1,
           y: 2,
           reward: { gold: 70, items: [{ id: 'fire_bomb', qty: 2 }] },
-          message: 'Menemukan 70 G dan 2x Bom Api!'
+          message: 'Menemukan 70 G dan 2x Bom Api di dekat Kincir Angin!'
         },
         {
           id: 'forest_chest_2',
           x: 18,
-          y: 12,
+          y: 13,
           reward: { items: [{ id: 'hi_potion', qty: 2 }, { id: 'ether', qty: 1 }] },
-          message: 'Menemukan 2x Ramuan Super dan 1x Eter MP!'
+          message: 'Menemukan 2x Ramuan Super dan 1x Eter MP di Padang Domba!'
+        }
+      ],
+      npcs: []
+    },
+
+    hutan_jamur: {
+      id: 'hutan_jamur',
+      name: 'Mushroom Forest',
+      subtitle: 'Hutan Jamur Raksasa — Lv. 3–6 Field',
+      bgm: 'forest',
+      battleBg: 'forest',
+      encounterRate: 0.16,
+      encounterTiles: [','],
+      encounters: ['mushroom', 'goblin', 'wolf', 'bat'],
+      // 22 x 15 — Giant Spore Grove, Forest Stream, Hidden Pond & Dungeon Entrance Portal
+      layout: [
+        'TTTTTTTTTTTTTTTTTTTTTT',
+        'T..G...,,.~..+..G..,.T',
+        'T....f.,,,~..p....,,.T',
+        'T..,,,G,,,~..pp..,,,.T',
+        'T..,,,,,,,~..p,,,G,,.T',
+        'T.pppppp..~..pppppp..T',
+        '>ppppppppp=pppppppppp>',
+        '>ppppppppp=pppppppppp>',
+        'T..,,,p..f~..p..,,,..T',
+        'T..G,,p,,,~..p..~~~..T',
+        'T..,,,p,,,~..p.f~~~f.T',
+        'T..,,,p..G~..p..~~~..T',
+        'T...,,p..S~..pppp,,..T',
+        'T..f..,,,,~.....,,,,.T',
+        'TTTTTTTTTTTTTTTTTTTTTT'
+      ],
+      portals: [
+        { x: 0, y: 6, toMap: 'hutan_zamrud', toX: 19, toY: 6, dir: 'left' },
+        { x: 0, y: 7, toMap: 'hutan_zamrud', toX: 19, toY: 7, dir: 'left' },
+        { x: 21, y: 6, toMap: 'gua_kristal', toX: 1, toY: 7, dir: 'right' },
+        { x: 21, y: 7, toMap: 'gua_kristal', toX: 1, toY: 7, dir: 'right' }
+      ],
+      signs: [
+        {
+          x: 9,
+          y: 12,
+          text: 'Mushroom Forest — Barat: Green Hill Valley | Timur: Portal Dungeon Crystal Cave! Waspada Jamur Pemarah Mushy!'
+        }
+      ],
+      shrines: [
+        { x: 13, y: 1, text: 'Altar Spora Suci memulihkan seluruh HP & MP milikmu sebelum memasuki Crystal Cave!' }
+      ],
+      chests: [
+        {
+          id: 'mushroom_chest_1',
+          x: 19,
+          y: 2,
+          reward: { gold: 120, items: [{ id: 'hi_potion', qty: 2 }, { id: 'fire_bomb', qty: 1 }] },
+          message: 'Menemukan 120 G, 2x Ramuan Super & 1x Bom Api di balik Jamur Raksasa!'
+        },
+        {
+          id: 'mushroom_chest_2',
+          x: 1,
+          y: 13,
+          reward: { items: [{ id: 'ether', qty: 2 }, { id: 'elixir', qty: 1 }] },
+          message: 'Menemukan 2x Eter MP & 1x Eliksir Aether di tepi Giant Spore Grove!'
         }
       ],
       npcs: []
@@ -197,37 +266,38 @@ window.RPG.Maps = (function () {
 
     gua_kristal: {
       id: 'gua_kristal',
-      name: 'Gua Kristal',
-      subtitle: 'Gua Purba Penyimpan Cahaya',
+      name: 'Crystal Cave',
+      subtitle: 'Gua Kristal Purba — Dungeon',
       bgm: 'dungeon',
       battleBg: 'cave',
       encounterRate: 0.13,
       encounterTiles: ['_'],
       encounters: ['bat', 'skeleton', 'golem'],
-      // 20 x 15
+      // 20 x 15 — Crystal Chasm, Mine Shaft Rails, Glow River & Crystal Boss Arena
       layout: [
         '####################',
-        '#__*___####___*____#',
-        '#______#__#________#',
-        '#__##______##__**__#',
-        '#__##__**__##______#',
-        '#______##______##__#',
-        '###____##______##__#',
-        '>______________##__#',
-        '###____##__________#',
-        '#______####____##__#',
-        '#__*___#__*____##__#',
-        '#____+_#_______*___#',
-        '#______#___________#',
-        '#______###_____*___#',
+        '#__*___####__*___+_#',
+        '#______#__#____m___#',
+        '#__**______##__m_**#',
+        '#__##__**__##__m___#',
+        '#______##__mmmmm___#',
+        '###____##__m___##__#',
+        '>mmmmmmm===m___##__#',
+        '###____~___m_______#',
+        '#______~###m___##__#',
+        '#__*___~__*____##__#',
+        '#____+_~_______*___#',
+        '#______~___________#',
+        '#______~##_____*___#',
         '####################'
       ],
       portals: [
-        { x: 0, y: 7, toMap: 'hutan_zamrud', toX: 19, toY: 7, dir: 'left' }
+        { x: 0, y: 7, toMap: 'hutan_jamur', toX: 20, toY: 7, dir: 'left' }
       ],
       signs: [],
       shrines: [
-        { x: 5, y: 11, text: 'Cahaya Kristal Suci memulihkan seluruh HP dan MP milikmu!' }
+        { x: 5, y: 11, text: 'Cahaya Kristal Suci memulihkan seluruh HP dan MP milikmu!' },
+        { x: 17, y: 1, text: 'Kristal Raksasa Boss Arena berkilau terang — energi purba memulihkan HP & MP kamu!' }
       ],
       chests: [
         {
@@ -248,7 +318,7 @@ window.RPG.Maps = (function () {
       npcs: [
         {
           id: 'boss_crystal_guardian',
-          name: 'Penjaga Kristal',
+          name: 'Bayi Gryphon',
           style: 'boss',
           x: 16,
           y: 2,
@@ -257,8 +327,8 @@ window.RPG.Maps = (function () {
           enemyId: 'crystal_guardian',
           flagRequiredAbsent: 'crystalGuardianDefeated',
           preDialog: [
-            'Gema suara purba menggema di dalam gua...',
-            'PENJAGA KRISTAL: "Hanya pahlawan sejati yang layak membawa Kristal Cahaya. Buktikan kekuatanmu!"'
+            'Cahaya biru dan ungu memancar dari Crystal Boss Arena...',
+            'BAYI GRYPHON (MINI BOSS): "Hanya pahlawan sejati yang layak membawa Kristal Cahaya. Buktikan kekuatanmu!"'
           ]
         }
       ]

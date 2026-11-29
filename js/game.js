@@ -598,14 +598,14 @@ window.RPG.Game = (function () {
         Audio.sfx('chest');
         openDialog([
           { speaker: npc.name, text: `Syukurlah kau datang, ${heroName}! Kegelapan dari utara semakin menguat setiap hari.` },
-          { speaker: npc.name, text: 'Raja Iblis Malakor menyegel gerbang kastilnya. Hanya Kristal Cahaya yang dapat membuka segel itu.' },
-          { speaker: npc.name, text: 'Pergilah ke Hutan Zamrud di utara, lalu seberangi jembatan ke timur menuju Gua Kristal!' },
+          { speaker: npc.name, text: 'Raja Gryphon Malakor menyegel gerbang kastilnya. Hanya Kristal Cahaya yang dapat membuka segel itu.' },
+          { speaker: npc.name, text: 'Keluar ke utara menuju Green Hill Valley, lewati Mushroom Forest di timur, lalu masuki Crystal Cave!' },
           { speaker: npc.name, text: 'Ambillah 2x Ramuan HP ini sebagai bekal awalmu. Berhati-hatilah dan tingkatkan kekuatanmu!' }
         ]);
       } else if (state.questId === 'get_crystal') {
         openDialog([
-          { speaker: npc.name, text: 'Gua Kristal berada di sebelah timur Hutan Zamrud, menyeberangi jembatan kayu.' },
-          { speaker: npc.name, text: 'Beli senjata dan zirah yang lebih kuat dari Pedagang Bram sebelum masuk ke gua!' }
+          { speaker: npc.name, text: 'Dari Green Hill Valley, seberangi jembatan ke timur menuju Mushroom Forest, lalu masuk ke Crystal Cave!' },
+          { speaker: npc.name, text: 'Beli ramuan di Alice atau senjata kuat dari Pandai Besi Grunt sebelum masuk dungeon!' }
         ]);
       } else if (state.questId === 'defeat_malakor') {
         openDialog([
@@ -1033,7 +1033,7 @@ window.RPG.Game = (function () {
         .map((p) => {
           const active = (h.pet || 'none') === p.id;
           const imgHtml = p.img
-            ? `<img class="pet-thumb" src="${p.img}?v=22" alt="${p.name}" />`
+            ? `<img class="pet-thumb" src="${p.img}?v=23" alt="${p.name}" />`
             : `<div class="pet-thumb-empty">🚫</div>`;
           return `
             <button type="button" class="pet-card ${active ? 'active' : ''}" data-pick-pet="${p.id}">
@@ -1049,7 +1049,7 @@ window.RPG.Game = (function () {
         .map((m) => {
           const active = (h.mount || 'none') === m.id;
           const imgHtml = m.img
-            ? `<img class="pet-thumb" src="${m.img}?v=22" alt="${m.name}" />`
+            ? `<img class="pet-thumb" src="${m.img}?v=23" alt="${m.name}" />`
             : `<div class="pet-thumb-empty">🥾</div>`;
           return `
             <button type="button" class="pet-card ${active ? 'active' : ''}" data-pick-mount="${m.id}">
@@ -1087,6 +1087,18 @@ window.RPG.Game = (function () {
       });
     } else if (pauseTab === 'quest') {
       const q = Data.QUESTS.find((qObj) => qObj.id === state.questId) || Data.QUESTS[0];
+      const mapGallery = [
+        { id: 'desa_eldoria', label: '1. Alker Harbor', img: 'assets/world/map_alker_harbor.jpg?v=23', info: 'Safe Zone: Air Mancur Pusat, Toko Senjata, Toko Ramuan, Guild Hall & Dermaga Kapal.' },
+        { id: 'hutan_zamrud', label: '2. Green Hill', img: 'assets/world/map_green_hill.jpg?v=23', info: 'Lv. 1–4 Field: Kincir Angin, Jembatan Sungai, Slime Biru & Padang Domba Wooly.' },
+        { id: 'hutan_jamur', label: '3. Mushroom Forest', img: 'assets/world/map_mushroom_forest.jpg?v=23', info: 'Lv. 3–6 Field: Giant Spore Grove, Jamur Pemarah Mushy, Kolam Tersembunyi & Portal Dungeon.' },
+        { id: 'gua_kristal', label: '4. Crystal Cave', img: 'assets/world/map_crystal_cave.jpg?v=23', info: 'Dungeon: Crystal Chasm, Rel Tambang, Glow River & Crystal Boss Arena (Bayi Gryphon).' },
+        { id: 'world', label: '🗺️ World Map', img: 'assets/world/world_map.jpg?v=23', info: 'Peta Keseluruhan Blue Land Region (Alker Harbor → Green Hill → Mushroom Forest → Crystal Cave).' }
+      ];
+      const activeCard = mapGallery.find((m) => m.id === state.mapId) || mapGallery[0];
+      const pillsHtml = mapGallery
+        .map((m) => `<button type="button" class="action-small-btn map-pick-btn" data-map-card="${m.id}" style="${m.id === activeCard.id ? 'background:#e8b938;color:#111;border-color:#fff;' : ''}">${m.label}</button>`)
+        .join('');
+
       c.innerHTML = `
         <div class="info-panel">
           <h4>MISI UTAMA AKTIF</h4>
@@ -1094,18 +1106,35 @@ window.RPG.Game = (function () {
           <div>${q.desc}</div>
         </div>
         <div class="info-panel" style="margin-top:10px;">
-          <h4>PETA DUNIA NGINEPTOUR (BLUE LAND REGION)</h4>
+          <h4>PETA AREA LUNA LEGACY (LOKASI: ${currentMap ? currentMap.name.toUpperCase() : ''})</h4>
+          <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:8px;">${pillsHtml}</div>
           <img
-            src="assets/world/world_map.jpg?v=22"
-            alt="Peta Dunia NginepTour"
-            style="width:100%; border-radius:6px; border:2px solid #ffd166; margin-bottom:8px; display:block;"
+            id="quest-map-preview"
+            src="${activeCard.img}"
+            alt="${activeCard.label}"
+            style="width:100%; border-radius:6px; border:2px solid #ffd166; margin-bottom:6px; display:block;"
           />
-          <div>• <b>Desa Eldoria (Alker Harbor)</b>: Toko, Penginapan &amp; Tetua Aldric</div>
-          <div>• <b>Hutan Zamrud</b>: Utara Desa Eldoria (Monster Lv 1–3)</div>
-          <div>• <b>Gua Kristal</b>: Timur Hutan Zamrud (Kristal Cahaya &amp; Loot Langka)</div>
-          <div>• <b>Kastil Kegelapan</b>: Utara Hutan Zamrud (Raja Iblis Malakor)</div>
+          <div id="quest-map-caption" style="color:#d6e8ff;">${activeCard.info}</div>
         </div>
       `;
+
+      c.querySelectorAll('[data-map-card]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const picked = mapGallery.find((m) => m.id === btn.dataset.mapCard);
+          if (!picked) return;
+          Audio.sfx('select');
+          const imgEl = document.getElementById('quest-map-preview');
+          const capEl = document.getElementById('quest-map-caption');
+          if (imgEl) imgEl.src = picked.img;
+          if (capEl) capEl.textContent = picked.info;
+          c.querySelectorAll('[data-map-card]').forEach((b) => {
+            const on = b.dataset.mapCard === picked.id;
+            b.style.background = on ? '#e8b938' : '';
+            b.style.color = on ? '#111' : '';
+            b.style.borderColor = on ? '#fff' : '';
+          });
+        });
+      });
     } else if (pauseTab === 'system') {
       const savedExists = hasSave();
       c.innerHTML = `
@@ -1350,12 +1379,15 @@ window.RPG.Game = (function () {
     for (let y = 0; y < mapH; y++) {
       for (let x = 0; x < mapW; x++) {
         const c = rows[y][x];
-        if (c === 'p' || c === 'r' || c === '=') mctx.fillStyle = '#c4b49c';
-        else if (c === '~') mctx.fillStyle = '#2ea3e0';
+        if (c === 'p' || c === 'r' || c === '=' || c === 'm') mctx.fillStyle = '#c4b49c';
+        else if (c === '~' || c === 'b') mctx.fillStyle = currentMap.id === 'gua_kristal' ? '#48e5ff' : '#2ea3e0';
         else if (c === 'L') mctx.fillStyle = '#ff5714';
         else if (c === 'T' || c === '#' || c === 'W') mctx.fillStyle = '#1b3024';
-        else if (c === 'R' || c === 'B' || c === 'H' || c === 'D') mctx.fillStyle = '#a84444';
-        else if (c === 'P' || c === '>') mctx.fillStyle = '#9d4edd';
+        else if (c === 'R' || c === 'B' || c === 'O' || c === 'H' || c === 'D' || c === 'M') mctx.fillStyle = '#a84444';
+        else if (c === 'G') mctx.fillStyle = '#e05348';
+        else if (c === 'y' || c === 'n') mctx.fillStyle = '#d4a359';
+        else if (c === '*' || c === '+') mctx.fillStyle = '#80ffdb';
+        else if (c === 'P' || c === '>') mctx.fillStyle = '#66d9ff';
         else mctx.fillStyle = currentMap.id === 'gua_kristal' || currentMap.id === 'kastil_kegelapan' ? '#363352' : '#4a8f42';
         mctx.fillRect(x * cw, y * ch, Math.ceil(cw), Math.ceil(ch));
       }
