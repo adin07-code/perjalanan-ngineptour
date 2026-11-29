@@ -7,6 +7,7 @@ window.RPG = window.RPG || {};
 window.RPG.Game = (function () {
   const Audio = window.RPG.Audio;
   const Sprites = window.RPG.Sprites;
+  const R3D = window.RPG.Renderer3D;
   const Data = window.RPG.Data;
   const Maps = window.RPG.Maps;
   const Battle = window.RPG.Battle;
@@ -1253,6 +1254,14 @@ window.RPG.Game = (function () {
   function renderWorld() {
     if (!currentMap || !state) return;
 
+    if (R3D && R3D.isReady()) {
+      const tx = move.active ? move.fromX + (move.toX - move.fromX) * move.progress : state.x;
+      const ty = move.active ? move.fromY + (move.toY - move.fromY) * move.progress : state.y;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      R3D.renderWorld(currentMap, state, tx, ty, move.active);
+      return;
+    }
+
     const animFrame = Math.floor(frameTick / 20) % 4;
     const rows = currentMap.layout;
     const mapH = rows.length;
@@ -1400,6 +1409,11 @@ window.RPG.Game = (function () {
 
   // ---------- PROLOGUE & TITLE CANVAS BACKGROUNDS ----------
   function renderPrologueScene() {
+    if (R3D && R3D.isReady()) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      R3D.renderPrologue(prologueShowHero, state ? state.hero : null);
+      return;
+    }
     const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
     grad.addColorStop(0, '#090e26');
     grad.addColorStop(0.6, '#162554');
@@ -1461,6 +1475,11 @@ window.RPG.Game = (function () {
   }
 
   function renderTitleBackground() {
+    if (R3D && R3D.isReady()) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      R3D.renderTitle();
+      return;
+    }
     // Luna Online inspired sunlit sky, giant fantasy tree & 4 chibi heroes!
     const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
     sky.addColorStop(0, '#2b95e8');
@@ -2102,6 +2121,9 @@ window.RPG.Game = (function () {
   }
 
   function init() {
+    if (R3D) {
+      R3D.init(document.getElementById('canvas-3d'));
+    }
     updateContinueButton();
     bindEvents();
     requestAnimationFrame(loop);

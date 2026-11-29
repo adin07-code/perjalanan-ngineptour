@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <link rel="stylesheet" href="css/style.css?v=14" />
+  <link rel="stylesheet" href="css/style.css?v=15" />
 </head>
 <body>
   <!-- Mobile Portrait Rotate Prompt (encourages horizontal / landscape play) -->
@@ -48,6 +48,7 @@
     <!-- Main Game Stage -->
     <main id="game-stage">
       <div id="viewport-frame">
+        <canvas id="canvas-3d" width="672" height="480"></canvas>
         <canvas id="game-canvas" width="672" height="480"></canvas>
 
         <!-- Zone Banner -->
@@ -332,12 +333,14 @@
     </main>
   </div>
 
-  <!-- Scripts loaded in deterministic order (works both on file:// and http://) -->
-  <script src="js/audio.js?v=14"></script>
-  <script src="js/sprites.js?v=14"></script>
-  <script src="js/data.js?v=14"></script>
-  <script src="js/maps.js?v=14"></script>
-  <script src="js/battle.js?v=14"></script>
-  <script src="js/game.js?v=14"></script>
+  <!-- Three.js WebGL 3D Engine + Game Scripts -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="js/audio.js?v=15"></script>
+  <script src="js/sprites.js?v=15"></script>
+  <script src="js/renderer3d.js?v=15"></script>
+  <script src="js/data.js?v=15"></script>
+  <script src="js/maps.js?v=15"></script>
+  <script src="js/battle.js?v=15"></script>
+  <script src="js/game.js?v=15"></script>
 </body>
 </html>

@@ -8,6 +8,7 @@ window.RPG.Battle = (function () {
   const Data = window.RPG.Data;
   const Sprites = window.RPG.Sprites;
   const Audio = window.RPG.Audio;
+  const R3D = window.RPG.Renderer3D;
 
   let active = false;
   let state = null;
@@ -71,6 +72,10 @@ window.RPG.Battle = (function () {
     showMainCmds();
     setMessage(`${state.enemy.isBoss ? '⚠️ BOSS: ' : ''}${state.enemy.name} menghadang jalanmu!`);
     syncUI();
+
+    if (R3D && R3D.isReady()) {
+      R3D.setupBattleScene(state.bgType, hero, enemyId);
+    }
 
     Audio.playBGM(state.enemy.isBoss ? 'boss' : 'battle');
   }
@@ -265,6 +270,7 @@ window.RPG.Battle = (function () {
     state.enemyShake = 16;
     state.enemyFlash = 10;
     state.slashEffect = 14;
+    if (R3D && R3D.isReady()) R3D.triggerBattleBurst(true, crit ? 0xffd166 : 0xffffff);
     spawnParticles(336, 175, crit ? '#ffd166' : '#ffffff', crit ? 22 : 12);
     spawnFloater(crit ? `CRIT -${dmg}!` : `-${dmg}`, 336, 130, crit ? '#ffd166' : '#ff6b78');
     Audio.sfx(crit ? 'crit' : 'hit');
@@ -320,6 +326,7 @@ window.RPG.Battle = (function () {
     state.enemyShake = 20;
     state.enemyFlash = 14;
     state.magicEffect = { color: spell.color, timer: 20 };
+    if (R3D && R3D.isReady()) R3D.triggerBattleBurst(true, parseInt(spell.color.replace('#', ''), 16) || 0xffd166);
     spawnParticles(336, 175, spell.color, 26);
     spawnFloater(`-${dmg}`, 336, 128, spell.color);
     Audio.sfx('magic');
@@ -346,6 +353,7 @@ window.RPG.Battle = (function () {
       state.enemyShake = 18;
       state.enemyFlash = 12;
       state.magicEffect = { color: '#ff6d00', timer: 18 };
+      if (R3D && R3D.isReady()) R3D.triggerBattleBurst(true, 0xff6d00);
       spawnParticles(336, 175, '#ff6d00', 24);
       spawnFloater(`-${dmg}`, 336, 130, '#ff9f1c');
       Audio.sfx('crit');
@@ -455,6 +463,7 @@ window.RPG.Battle = (function () {
     hero.hp = Math.max(0, hero.hp - dmg);
     state.heroShake = 14;
     Audio.sfx('hurt');
+    if (R3D && R3D.isReady()) R3D.triggerBattleBurst(false, 0xff4d6d);
     if (navigator.vibrate) navigator.vibrate(30);
     spawnParticles(140, 260, '#ff4d6d', 14);
     spawnFloater(`-${dmg}`, 140, 225, '#ff5964');
@@ -542,10 +551,56 @@ window.RPG.Battle = (function () {
     if (cb) cb(outcome, defeatedEnemy);
   }
 
-  // ---------- RENDER BATTLE CANVAS (LUNA-STYLE HD ARENA) ----------
+  // ---------- RENDER BATTLE CANVAS (3D THREE.JS + 2D HUD FX OVERLAY) ----------
   function render(ctx, width, height) {
     if (!active || !state) return;
     animTick++;
+
+    if (R3D && R3D.isReady()) {
+      if (state.heroShake > 0) state.heroShake--;
+      if (state.enemyShake > 0) state.enemyShake--;
+      if (state.enemyFlash > 0) state.enemyFlash--;
+      R3D.renderBattle(state);
+
+      // Transparent 2D overlay only for slash VFX & crisp floating damage text
+      ctx.clearRect(0, 0, width, height);
+
+      if (state.slashEffect > 0) {
+        const p = 1 - state.slashEffect / 14;
+        state.slashEffect--;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(395, 115);
+        ctx.lineTo(395 + 115 * p, 115 + 115 * p);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(401, 110);
+        ctx.lineTo(401 + 115 * p, 110 + 115 * p);
+        ctx.stroke();
+      }
+
+      ctx.font = 'bold 16px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      for (let i = state.floaters.length - 1; i >= 0; i--) {
+        const f = state.floaters[i];
+        f.y -= 0.7;
+        f.life--;
+        ctx.globalAlpha = Math.min(1, f.life / 20);
+        const fx = f.x > 250 ? 450 : 190;
+        ctx.fillStyle = '#000';
+        ctx.fillText(f.text, fx + 2, f.y + 2);
+        ctx.fillStyle = f.color;
+        ctx.fillText(f.text, fx, f.y);
+        ctx.globalAlpha = 1;
+        if (f.life <= 0) state.floaters.splice(i, 1);
+      }
+      ctx.textAlign = 'left';
+      return;
+    }
+
     ctx.imageSmoothingEnabled = true;
 
     // Rich painted fantasy backdrop
