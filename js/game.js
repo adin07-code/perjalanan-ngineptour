@@ -197,7 +197,7 @@ window.RPG.Game = (function () {
     els.btnContinue.disabled = !saved;
     if (els.btnDeleteSave) {
       els.btnDeleteSave.classList.toggle('hidden', !saved);
-      els.btnDeleteSave.textContent = '🗑 HAPUS SIMPANAN';
+      els.btnDeleteSave.textContent = '▶ HAPUS SIMPANAN';
       delete els.btnDeleteSave.dataset.confirm;
       if (!saved && els.btnDeleteSave.classList.contains('active')) {
         els.btnDeleteSave.classList.remove('active');
@@ -1431,13 +1431,13 @@ window.RPG.Game = (function () {
         Audio.unlock();
         if (!els.btnDeleteSave.dataset.confirm) {
           els.btnDeleteSave.dataset.confirm = '1';
-          els.btnDeleteSave.textContent = '⚠️ YAKIN HAPUS? TEKAN LAGI';
+          els.btnDeleteSave.textContent = '▶ YAKIN HAPUS? TEKAN LAGI';
           Audio.sfx('select');
           clearTimeout(titleDelTimer);
           titleDelTimer = setTimeout(() => {
             if (els.btnDeleteSave.dataset.confirm) {
               delete els.btnDeleteSave.dataset.confirm;
-              els.btnDeleteSave.textContent = '🗑 HAPUS SIMPANAN';
+              els.btnDeleteSave.textContent = '▶ HAPUS SIMPANAN';
             }
           }, 4000);
           return;
