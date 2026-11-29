@@ -1214,7 +1214,7 @@ window.RPG.Game = (function () {
     els.btnAudio.addEventListener('click', () => {
       Audio.unlock();
       const on = Audio.toggle();
-      els.btnAudio.textContent = on ? '🔊 BGM' : '🔇 OFF';
+      els.btnAudio.textContent = on ? '🔊' : '🔇';
     });
     els.btnMenu.addEventListener('click', () => {
       if (mode === 'explore') openPauseMenu();

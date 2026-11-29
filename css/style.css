@@ -870,12 +870,21 @@ body {
   width: 672px;
   max-width: 100%;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
   background: rgba(14, 19, 40, 0.9);
   border: 2px solid #354784;
   border-radius: 6px;
   padding: 8px 16px;
+}
+
+.gamepad-main-row {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
 }
 
 .dpad {
@@ -1018,39 +1027,59 @@ kbd {
 @media (max-width: 680px) {
   body {
     padding:
-      max(4px, env(safe-area-inset-top))
-      max(4px, env(safe-area-inset-right))
-      max(6px, env(safe-area-inset-bottom))
-      max(4px, env(safe-area-inset-left));
+      max(6px, env(safe-area-inset-top))
+      max(6px, env(safe-area-inset-right))
+      max(10px, env(safe-area-inset-bottom))
+      max(6px, env(safe-area-inset-left));
     align-items: stretch;
     overflow: hidden;
   }
 
   #app-shell {
-    height: 100%;
+    flex: 1;
+    min-height: calc(100dvh - 16px);
     max-height: 100dvh;
-    gap: 6px;
+    gap: 8px;
     justify-content: space-between;
   }
 
   #top-bar {
-    padding: 6px 8px;
+    padding: 6px 10px;
     gap: 6px;
     flex-wrap: nowrap;
   }
 
+  .brand {
+    min-width: 0;
+    gap: 6px;
+  }
+
   .brand-title {
-    font-size: 9px;
-    letter-spacing: 0.5px;
+    font-size: 8.5px;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .brand-sub {
     display: none;
   }
 
+  .top-controls {
+    flex-shrink: 0;
+    gap: 5px;
+  }
+
   .hud-btn {
-    font-size: 8px;
-    padding: 6px 7px;
+    font-size: 12px;
+    line-height: 1;
+    padding: 6px 8px;
+    min-width: 34px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   #game-stage {
@@ -1282,15 +1311,27 @@ kbd {
     padding: 7px 7px;
   }
 
-  /* Ergonomic Handheld Controller Dock */
+  /* Ergonomic Handheld Controller Dock (Game Boy Style) */
   #bottom-controls {
     flex: 1;
     width: 100%;
-    padding: 12px 14px;
+    padding: 14px 14px 12px;
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
+    justify-content: space-evenly;
+    gap: 10px;
     background: linear-gradient(180deg, #161d3b 0%, #0d1226 100%);
     border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .gamepad-main-row {
+    width: 100%;
+    max-width: 360px;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 4px;
   }
 
   .controls-legend {
@@ -1299,30 +1340,39 @@ kbd {
 
   .mobile-quick-pills {
     display: flex;
-    flex-direction: column;
-    gap: 8px;
+    flex-direction: row;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .pill-btn {
+    font-size: 8px;
+    padding: 8px 14px;
   }
 
   .dpad {
-    grid-template-columns: 46px 46px 46px;
-    grid-template-rows: 46px 46px 46px;
-    gap: 3px;
+    grid-template-columns: 42px 42px 42px;
+    grid-template-rows: 42px 42px 42px;
+    gap: 2px;
+    flex-shrink: 0;
   }
 
   .pad-btn {
-    font-size: 16px;
+    font-size: 15px;
     border-radius: 8px;
   }
 
   .action-pads {
     gap: 10px;
-    align-items: flex-end;
+    align-items: center;
+    flex-shrink: 0;
   }
 
   .action-circle {
-    width: 64px;
-    height: 64px;
-    font-size: 15px;
+    width: 58px;
+    height: 58px;
+    font-size: 14px;
   }
 
   .btn-b {
@@ -1376,7 +1426,7 @@ kbd {
   }
 
   .hud-btn {
-    font-size: 8px;
+    font-size: 11px;
     padding: 4px 7px;
   }
 
@@ -1393,7 +1443,7 @@ kbd {
   #viewport-frame {
     height: 100%;
     width: auto;
-    max-width: calc(100vw - 280px);
+    max-width: calc(100vw - 260px);
     aspect-ratio: 672 / 480;
     border-width: 3px;
     z-index: 2;
@@ -1407,8 +1457,16 @@ kbd {
     background: transparent;
     border: none;
     padding: 0 8px;
+    justify-content: center;
     pointer-events: none;
     z-index: 5;
+  }
+
+  .gamepad-main-row {
+    width: 100%;
+    max-width: none;
+    justify-content: space-between;
+    align-items: center;
   }
 
   .dpad,
@@ -1416,13 +1474,14 @@ kbd {
     pointer-events: auto;
   }
 
-  .center-dock {
+  .controls-legend,
+  .mobile-quick-pills {
     display: none;
   }
 
   .dpad {
-    grid-template-columns: 42px 42px 42px;
-    grid-template-rows: 42px 42px 42px;
+    grid-template-columns: 40px 40px 40px;
+    grid-template-rows: 40px 40px 40px;
     gap: 2px;
   }
 
@@ -1432,8 +1491,8 @@ kbd {
   }
 
   .action-circle {
-    width: 58px;
-    height: 58px;
+    width: 56px;
+    height: 56px;
   }
 
   .btn-a,

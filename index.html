@@ -26,8 +26,8 @@
         <span class="brand-sub">CLASSIC 16-BIT RPG</span>
       </div>
       <div class="top-controls">
-        <button id="btn-audio" class="hud-btn" title="Aktifkan/Matikan Musik & SFX">🔊 BGM</button>
-        <button id="btn-menu" class="hud-btn" title="Buka Menu Karakter (ESC / M)">📜 MENU</button>
+        <button id="btn-audio" class="hud-btn" title="Aktifkan/Matikan Musik & SFX">🔊</button>
+        <button id="btn-menu" class="hud-btn" title="Buka Menu Karakter (ESC / M)">📜</button>
         <button id="btn-help" class="hud-btn" title="Kontrol & Panduan">❓</button>
         <button id="btn-fullscreen" class="hud-btn" title="Layar Penuh">⛶</button>
       </div>
@@ -223,27 +223,27 @@
 
       <!-- Compact Touch / Mouse Handheld Controller Dock -->
       <section id="bottom-controls" aria-label="Kontrol Gamepad">
-        <div class="dpad" id="touch-dpad">
-          <button class="pad-btn up" data-dir="up" aria-label="Atas">▲</button>
-          <button class="pad-btn left" data-dir="left" aria-label="Kiri">◀</button>
-          <button class="pad-btn center" id="btn-pad-action" aria-label="Interaksi">●</button>
-          <button class="pad-btn right" data-dir="right" aria-label="Kanan">▶</button>
-          <button class="pad-btn down" data-dir="down" aria-label="Bawah">▼</button>
-        </div>
-        <div class="center-dock">
+        <div class="gamepad-main-row">
+          <div class="dpad" id="touch-dpad">
+            <button class="pad-btn up" data-dir="up" aria-label="Atas">▲</button>
+            <button class="pad-btn left" data-dir="left" aria-label="Kiri">◀</button>
+            <button class="pad-btn center" id="btn-pad-action" aria-label="Interaksi">●</button>
+            <button class="pad-btn right" data-dir="right" aria-label="Kanan">▶</button>
+            <button class="pad-btn down" data-dir="down" aria-label="Bawah">▼</button>
+          </div>
           <div class="controls-legend">
             <div><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> Jalan</div>
             <div><kbd>SPACE</kbd> / <kbd>ENTER</kbd> Interaksi</div>
             <div><kbd>M</kbd> / <kbd>ESC</kbd> Menu</div>
           </div>
-          <div class="mobile-quick-pills">
-            <button id="btn-mobile-menu" class="pill-btn">MENU</button>
-            <button id="btn-mobile-save" class="pill-btn">SIMPAN</button>
+          <div class="action-pads">
+            <button id="btn-action-b" class="action-circle btn-b">B<span>MENU</span></button>
+            <button id="btn-action-a" class="action-circle btn-a">A<span>AKSI</span></button>
           </div>
         </div>
-        <div class="action-pads">
-          <button id="btn-action-b" class="action-circle btn-b">B<span>MENU</span></button>
-          <button id="btn-action-a" class="action-circle btn-a">A<span>AKSI</span></button>
+        <div class="mobile-quick-pills">
+          <button id="btn-mobile-menu" class="pill-btn">📜 MENU</button>
+          <button id="btn-mobile-save" class="pill-btn">💾 SIMPAN</button>
         </div>
       </section>
     </main>
