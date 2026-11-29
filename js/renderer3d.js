@@ -360,37 +360,121 @@ window.RPG.Renderer3D = (function () {
     }
     bodyGrp.add(rightArm);
 
-    // Big Cute Luna Online Chibi Head!
+    // Big Cute Luna Online Chibi Head with crisp 3D Anime Eyes & Face!
     const headGrp = new THREE.Group();
     headGrp.position.y = 1.12;
-    const faceTex = getAnimeFaceTexture(pal.eyeCss, pal.skin, isFemale, !!pal.beard, !!pal.horns);
-    const headMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.55 });
-    const headSphere = new THREE.Mesh(new THREE.SphereGeometry(0.37, 20, 18), headMat);
-    headSphere.rotation.y = -Math.PI / 2; // Align anime face toward +Z
+    const headSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.37, 22, 18),
+      mat(pal.skin, { roughness: 0.55 })
+    );
     headSphere.castShadow = true;
     headGrp.add(headSphere);
 
-    // Fluffy 3D Hair Cap + Spiky Bangs
+    // Crisp 3D Luna Online Anime Eyes (always razor-sharp & visible on +Z front!)
+    const eyeCol = parseInt(pal.eyeCss.replace('#', ''), 16) || 0x1e88e5;
+    [-1, 1].forEach((side) => {
+      const ex = side * 0.135;
+      const ey = -0.02;
+      const ez = 0.34;
+
+      // White sclera
+      const sclera = new THREE.Mesh(
+        new THREE.SphereGeometry(0.088, 12, 10),
+        mat(0xffffff, { roughness: 0.2, emissive: 0xffffff, emissiveIntensity: 0.15 })
+      );
+      sclera.scale.set(0.92, 1.15, 0.38);
+      sclera.position.set(ex, ey, ez);
+      headGrp.add(sclera);
+
+      // Vibrant anime iris
+      const iris = new THREE.Mesh(
+        new THREE.SphereGeometry(0.068, 12, 10),
+        mat(eyeCol, { roughness: 0.15, emissive: eyeCol, emissiveIntensity: pal.horns ? 0.85 : 0.35 })
+      );
+      iris.scale.set(0.88, 1.12, 0.35);
+      iris.position.set(ex, ey - 0.008, ez + 0.018);
+      headGrp.add(iris);
+
+      // Dark pupil
+      const pupil = new THREE.Mesh(
+        new THREE.SphereGeometry(0.036, 10, 8),
+        mat(0x0f172a, { roughness: 0.1 })
+      );
+      pupil.scale.set(0.9, 1.1, 0.35);
+      pupil.position.set(ex, ey - 0.005, ez + 0.03);
+      headGrp.add(pupil);
+
+      // Sparkling white anime eye highlights
+      const shine1 = new THREE.Mesh(
+        new THREE.SphereGeometry(0.024, 8, 8),
+        mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: 1 })
+      );
+      shine1.position.set(ex - 0.025, ey + 0.032, ez + 0.038);
+      const shine2 = new THREE.Mesh(
+        new THREE.SphereGeometry(0.013, 8, 8),
+        mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: 1 })
+      );
+      shine2.position.set(ex + 0.024, ey - 0.028, ez + 0.038);
+      headGrp.add(shine1, shine2);
+
+      // Upper eyelash arc (thicker + cute wing for female!)
+      const lash = new THREE.Mesh(
+        new THREE.BoxGeometry(isFemale ? 0.165 : 0.145, isFemale ? 0.032 : 0.024, 0.03),
+        mat(0x16192b)
+      );
+      lash.position.set(ex + (isFemale ? side * 0.01 : 0), ey + 0.088, ez + 0.015);
+      lash.rotation.z = side * (isFemale ? 0.14 : -0.04);
+      headGrp.add(lash);
+
+      // Rosy anime blush cheeks
+      if (!pal.horns) {
+        const blush = new THREE.Mesh(
+          new THREE.SphereGeometry(0.052, 8, 8),
+          mat(0xff7aa2, { transparent: true, opacity: 0.45, roughness: 0.9 })
+        );
+        blush.scale.set(1.2, 0.65, 0.25);
+        blush.position.set(side * 0.22, -0.115, 0.31);
+        headGrp.add(blush);
+      }
+    });
+
+    // Cute Smile or Elder White Beard
+    if (pal.beard) {
+      const beard = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.3, 10), mat(0xeef2f7));
+      beard.position.set(0, -0.25, 0.28);
+      beard.rotation.x = Math.PI - 0.25;
+      headGrp.add(beard);
+    } else {
+      const mouth = new THREE.Mesh(
+        new THREE.TorusGeometry(0.042, 0.012, 6, 12, Math.PI),
+        mat(pal.horns ? 0x590d22 : 0x9c5548)
+      );
+      mouth.position.set(0, -0.14, 0.348);
+      mouth.rotation.z = Math.PI;
+      headGrp.add(mouth);
+    }
+
+    // Fluffy 3D Hair Cap + Spiky Bangs (cleanly above the eyes!)
     const hairMat = mat(pal.hair, { roughness: 0.45 });
     const hairCap = new THREE.Mesh(
-      new THREE.SphereGeometry(0.395, 18, 16, 0, Math.PI * 2, 0, Math.PI * 0.64),
+      new THREE.SphereGeometry(0.398, 18, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
       hairMat
     );
-    hairCap.position.y = 0.03;
-    hairCap.rotation.x = -0.18;
+    hairCap.position.y = 0.04;
+    hairCap.rotation.x = -0.22;
     hairCap.castShadow = true;
     headGrp.add(hairCap);
 
-    // Back hair cover
-    const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 14), hairMat);
-    hairBack.position.set(0, 0.02, -0.07);
+    // Back hair cover (kept behind head so it never covers the face)
+    const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.365, 16, 14), hairMat);
+    hairBack.position.set(0, 0.02, -0.11);
     headGrp.add(hairBack);
 
-    // Front bangs tufts
+    // Front bangs tufts (framed neatly on forehead above eyes)
     for (let i = -2; i <= 2; i++) {
-      const bang = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.22, 6), hairMat);
-      bang.position.set(i * 0.11, 0.18, 0.34 - Math.abs(i) * 0.035);
-      bang.rotation.x = Math.PI + 0.22;
+      const bang = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.18, 6), hairMat);
+      bang.position.set(i * 0.11, 0.22, 0.32 - Math.abs(i) * 0.035);
+      bang.rotation.x = Math.PI + 0.18;
       bang.rotation.z = i * -0.12;
       headGrp.add(bang);
     }

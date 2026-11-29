@@ -1031,6 +1031,12 @@ body {
   display: block;
 }
 
+.nickname-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 8px;
+}
+
 /* ---------- Screen FX ---------- */
 #screen-fx {
   position: absolute;

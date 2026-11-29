@@ -116,6 +116,7 @@ window.RPG.Game = (function () {
     nicknameModal: document.getElementById('nickname-modal'),
     nicknameForm: document.getElementById('nickname-form'),
     nicknameInput: document.getElementById('nickname-input'),
+    btnCancelNickname: document.getElementById('btn-cancel-nickname'),
     endScreen: document.getElementById('end-screen'),
     endIcon: document.getElementById('end-icon'),
     endTitle: document.getElementById('end-title'),
@@ -299,7 +300,6 @@ window.RPG.Game = (function () {
     els.nicknameModal.style.zIndex = '999';
     els.nicknameModal.classList.remove('hidden');
     els.nicknameInput.value = '';
-    setTimeout(() => els.nicknameInput.focus(), 80);
   }
 
   function confirmNickname(rawName) {
@@ -1629,6 +1629,24 @@ window.RPG.Game = (function () {
           else if (dir === 'up') moveSelection('#battle-main-cmds .cmd-btn', -2);
           else if (dir === 'down') moveSelection('#battle-main-cmds .cmd-btn', 2);
         }
+      } else if (mode === 'nickname') {
+        const classList = ['knight', 'elf', 'ninja', 'mage'];
+        if (dir === 'left' || dir === 'right') {
+          const idx = classList.indexOf(selectedHeroClass);
+          const nextIdx = (idx + (dir === 'right' ? 1 : -1) + classList.length) % classList.length;
+          selectedHeroClass = classList[nextIdx];
+          document.querySelectorAll('#class-picker .class-card').forEach((c) => {
+            c.classList.toggle('active', c.dataset.class === selectedHeroClass);
+          });
+          Audio.sfx('select');
+        } else if (dir === 'up' || dir === 'down') {
+          selectedHeroGender = selectedHeroGender === 'male' ? 'female' : 'male';
+          document.querySelectorAll('#gender-picker .gender-btn').forEach((b) => {
+            b.classList.toggle('active', b.dataset.gender === selectedHeroGender);
+          });
+          renderClassPreviews();
+          Audio.sfx('select');
+        }
       } else if (mode === 'end') {
         if (dir === 'up' || dir === 'left') moveSelection('#end-screen .menu-choice', -1);
         else if (dir === 'down' || dir === 'right') moveSelection('#end-screen .menu-choice', 1);
@@ -1677,6 +1695,7 @@ window.RPG.Game = (function () {
       else if (mode === 'pause') closePauseMenu();
       else if (mode === 'shop') closeShop();
       else if (mode === 'help') closeHelp();
+      else if (mode === 'nickname') returnToTitle();
       else if (mode === 'dialog') advanceDialog();
       else if (mode === 'battle') {
         const subBox = document.getElementById('battle-sub-cmds');
@@ -1689,8 +1708,12 @@ window.RPG.Game = (function () {
 
     window.addEventListener('keydown', (e) => {
       Audio.unlock();
-      // Do not hijack keys while typing nickname in input box
-      if (mode === 'nickname' || (document.activeElement && document.activeElement.tagName === 'INPUT')) {
+      // While typing nickname, allow Escape to cancel and arrows to navigate if input is not focused
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+        if (e.key === 'Escape' && mode === 'nickname') {
+          e.preventDefault();
+          returnToTitle();
+        }
         return;
       }
       const k = e.key.toLowerCase();
@@ -1742,6 +1765,13 @@ window.RPG.Game = (function () {
         e.preventDefault();
         Audio.unlock();
         confirmNickname(els.nicknameInput.value);
+      });
+    }
+    if (els.btnCancelNickname) {
+      els.btnCancelNickname.addEventListener('click', () => {
+        Audio.unlock();
+        Audio.sfx('cancel');
+        returnToTitle();
       });
     }
     document.querySelectorAll('#gender-picker .gender-btn').forEach((btn) => {
