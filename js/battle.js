@@ -242,13 +242,15 @@ window.RPG.Battle = (function () {
   function getHeroAtk() {
     const h = state.hero;
     const w = Data.ITEMS[h.weapon];
-    return h.atk + (w ? w.atk : 0);
+    const pet = (Data.PETS || []).find((p) => p.id === h.pet);
+    return h.atk + (w ? w.atk : 0) + (pet && pet.bonusAtk ? pet.bonusAtk : 0);
   }
 
   function getHeroDef() {
     const h = state.hero;
     const a = Data.ITEMS[h.armor];
-    let def = h.def + (a ? a.def : 0);
+    const pet = (Data.PETS || []).find((p) => p.id === h.pet);
+    let def = h.def + (a ? a.def : 0) + (pet && pet.bonusDef ? pet.bonusDef : 0);
     if (state.barrierTurns > 0) def = Math.floor(def * 1.65);
     return def;
   }

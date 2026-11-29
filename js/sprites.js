@@ -8,6 +8,8 @@ window.RPG.Sprites = (function () {
   const tileCache = {};
   const enemyCache = {};
   const charImages = {};
+  const monsterImages = {};
+  const petImages = {};
   const readyCallbacks = [];
   const TILE_RES = 64; // High-res smooth painted tiles
 
@@ -22,9 +24,31 @@ window.RPG.Sprites = (function () {
     mage_female: 'assets/luna_chars/mage_female_front.png',
     npc_elder: 'assets/luna_chars/npc_elder_front.png',
     npc_merchant: 'assets/luna_chars/npc_merchant_front.png',
+    npc_blacksmith: 'assets/luna_chars/npc_blacksmith_front.png',
     npc_innkeeper: 'assets/luna_chars/npc_innkeeper_front.png',
     npc_guard: 'assets/luna_chars/npc_guard_front.png',
     npc_boss: 'assets/luna_chars/npc_boss_front.png'
+  };
+
+  const MONSTER_FILES = {
+    slime: 'assets/monsters/slime.png',
+    goblin: 'assets/monsters/goblin.png',
+    wolf: 'assets/monsters/wolf.png',
+    mushroom: 'assets/monsters/mushroom.png',
+    bat: 'assets/monsters/bat.png',
+    skeleton: 'assets/monsters/skeleton.png',
+    golem: 'assets/monsters/golem.png',
+    crystal_guardian: 'assets/monsters/crystal_guardian.png',
+    shadow_knight: 'assets/monsters/shadow_knight.png',
+    dark_mage: 'assets/monsters/dark_mage.png',
+    malakor: 'assets/monsters/malakor.png'
+  };
+
+  const PET_FILES = {
+    pet_bunny: 'assets/pets/pet_bunny.png',
+    pet_dragon: 'assets/pets/pet_dragon.png',
+    mount_bird: 'assets/pets/mount_bird.png',
+    mount_sheep: 'assets/pets/mount_sheep.png'
   };
 
   function getCharKey(style, heroClass = 'knight', gender = 'male') {
@@ -42,7 +66,15 @@ window.RPG.Sprites = (function () {
     return `assets/luna_chars/${key}_${safePose}.png`;
   }
 
-  // Preload all Luna Legacy front PNGs cleanly
+  function getMonsterImagePath(id) {
+    return MONSTER_FILES[id] || MONSTER_FILES.slime;
+  }
+
+  function getPetImagePath(id) {
+    return PET_FILES[id] || null;
+  }
+
+  // Preload all Luna Legacy Character, Monster, Pet & Mount PNGs cleanly
   Object.entries(CHAR_FILES).forEach(([key, src]) => {
     const im = new Image();
     im.onload = () => {
@@ -51,7 +83,24 @@ window.RPG.Sprites = (function () {
         try { cb(); } catch {}
       });
     };
-    im.src = src + '?v=21';
+    im.src = src + '?v=22';
+  });
+
+  Object.entries(MONSTER_FILES).forEach(([key, src]) => {
+    const im = new Image();
+    im.onload = () => {
+      monsterImages[key] = im;
+      delete enemyCache[key];
+    };
+    im.src = src + '?v=22';
+  });
+
+  Object.entries(PET_FILES).forEach(([key, src]) => {
+    const im = new Image();
+    im.onload = () => {
+      petImages[key] = im;
+    };
+    im.src = src + '?v=22';
   });
 
   function onReady(cb) {
@@ -139,6 +188,11 @@ window.RPG.Sprites = (function () {
       hair: '#8c5327', hairDark: '#542e12', hairShine: '#c78a52',
       eyes: '#2a9d8f', skin: '#ffe0c7', outfit: '#2a9d8f', outfitDark: '#176158',
       cloak: '#e9c46a', trim: '#fff3c4', boot: '#59361e', ears: 'human', hat: 'cap'
+    },
+    blacksmith: {
+      hair: '#5c3317', hairDark: '#361c0b', hairShine: '#9e6238',
+      eyes: '#3d2417', skin: '#f5cfb4', outfit: '#7f4f24', outfitDark: '#4a2b10',
+      cloak: '#b08968', trim: '#e6ccb2', boot: '#3d2514', ears: 'human'
     },
     innkeeper: {
       hair: '#e06377', hairDark: '#9e3247', hairShine: '#ffb8c4',
@@ -1058,6 +1112,11 @@ window.RPG.Sprites = (function () {
     const H = isBoss ? 190 : 150;
     const c = createCanvas(W, H);
     const ctx = c.getContext('2d');
+    if (monsterImages[id] && monsterImages[id].complete && monsterImages[id].naturalWidth > 0) {
+      ctx.drawImage(monsterImages[id], 0, 0, W, H);
+      enemyCache[id] = c;
+      return c;
+    }
     const cx = W / 2;
     const cy = H * 0.56;
     ctx.lineJoin = 'round';
@@ -1384,5 +1443,15 @@ window.RPG.Sprites = (function () {
     return c;
   }
 
-  return { makeTile, drawCharacter, getEnemySprite, getAvatarDataURL, getCharImagePath, onReady, HERO_STYLES };
+  return {
+    makeTile,
+    drawCharacter,
+    getEnemySprite,
+    getAvatarDataURL,
+    getCharImagePath,
+    getMonsterImagePath,
+    getPetImagePath,
+    onReady,
+    HERO_STYLES
+  };
 })();

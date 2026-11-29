@@ -224,85 +224,85 @@ window.RPG.Data = {
   ENEMIES: {
     slime: {
       id: 'slime',
-      name: 'Slime Hutan',
+      name: 'Slime Biru',
       lv: 1,
       maxHp: 32,
       atk: 9,
       def: 2,
       exp: 14,
       gold: 12,
-      skillName: 'Lompatan Lendir',
+      skillName: 'Lompatan Jelly',
       skillChance: 0.25,
       skillMult: 1.35
     },
     goblin: {
       id: 'goblin',
-      name: 'Goblin Pengintai',
+      name: 'Kura-Kura Torto',
       lv: 2,
       maxHp: 46,
       atk: 13,
       def: 4,
       exp: 22,
       gold: 20,
-      skillName: 'Tusukan Licik',
+      skillName: 'Tubrukan Tempurung',
       skillChance: 0.3,
       skillMult: 1.4
     },
     wolf: {
       id: 'wolf',
-      name: 'Serigala Zamrud',
+      name: 'Domba Liar Wooly',
       lv: 3,
       maxHp: 60,
       atk: 17,
       def: 5,
       exp: 30,
       gold: 26,
-      skillName: 'Cakaran Buas',
+      skillName: 'Serudukan Wol',
       skillChance: 0.3,
       skillMult: 1.45
     },
     mushroom: {
       id: 'mushroom',
-      name: 'Jamur Beracun',
+      name: 'Jamur Pemarah Mushy',
       lv: 3,
       maxHp: 56,
       atk: 15,
       def: 6,
       exp: 28,
       gold: 24,
-      skillName: 'Spora Kelam',
+      skillName: 'Spora Pemarah',
       skillChance: 0.35,
       skillMult: 1.4
     },
     bat: {
       id: 'bat',
-      name: 'Kelelawar Gua',
+      name: 'Gryphon Malam',
       lv: 4,
       maxHp: 74,
       atk: 21,
       def: 7,
       exp: 42,
       gold: 34,
-      skillName: 'Jeritan Sonik',
+      skillName: 'Sayap Gelap',
       skillChance: 0.3,
       skillMult: 1.4
     },
     skeleton: {
       id: 'skeleton',
-      name: 'Kerangka Ksatria',
+      name: 'Torto Kristal Es',
       lv: 5,
       maxHp: 95,
       atk: 26,
       def: 11,
       exp: 58,
       gold: 48,
-      skillName: 'Tebasan Tulang',
+      skillName: 'Ledakan Es',
       skillChance: 0.32,
       skillMult: 1.45
     },
     golem: {
       id: 'golem',
-      name: 'Golem Batu',
+      name: 'Torto Magma Purba',
       lv: 6,
       maxHp: 125,
       atk: 30,
@@ -315,7 +315,7 @@ window.RPG.Data = {
     },
     crystal_guardian: {
       id: 'crystal_guardian',
-      name: 'Penjaga Kristal',
+      name: 'Bayi Gryphon (Mini Boss)',
       lv: 7,
       maxHp: 230,
       atk: 34,
@@ -330,33 +330,33 @@ window.RPG.Data = {
     },
     shadow_knight: {
       id: 'shadow_knight',
-      name: 'Ksatria Bayangan',
+      name: 'Domba Bayangan',
       lv: 7,
       maxHp: 145,
       atk: 36,
       def: 17,
       exp: 95,
       gold: 85,
-      skillName: 'Pedang Gelap',
+      skillName: 'Serudukan Gelap',
       skillChance: 0.35,
       skillMult: 1.5
     },
     dark_mage: {
       id: 'dark_mage',
-      name: 'Penyihir Gelap',
+      name: 'Mushy Kutukan',
       lv: 8,
       maxHp: 130,
       atk: 40,
       def: 13,
       exp: 105,
       gold: 95,
-      skillName: 'Kutukan Kegelapan',
+      skillName: 'Kutukan Spora Kelam',
       skillChance: 0.4,
       skillMult: 1.55
     },
     malakor: {
       id: 'malakor',
-      name: 'Raja Iblis Malakor',
+      name: 'Raja Gryphon Malakor',
       lv: 10,
       maxHp: 420,
       atk: 46,
@@ -365,12 +365,59 @@ window.RPG.Data = {
       gold: 999,
       isBoss: true,
       isFinalBoss: true,
-      skillName: 'Tebasan Kehancuran',
+      skillName: 'Cakaran Kehancuran',
       skillChance: 0.38,
       skillMult: 1.5,
       chargeSkill: 'Api Kegelapan Abadi'
     }
   },
+
+  PETS: [
+    {
+      id: 'none',
+      name: 'Tanpa Pet',
+      desc: 'Berpetualang sendiri tanpa pendamping.',
+      img: null
+    },
+    {
+      id: 'bunny',
+      name: 'Star Bunny',
+      desc: 'Kelinci bintang menggemaskan! Mengikutimu berkeliling dunia (+1 DEF).',
+      img: 'assets/pets/pet_bunny.png',
+      bonusDef: 1
+    },
+    {
+      id: 'dragon',
+      name: 'Baby Dragon',
+      desc: 'Naga mini penuh semangat! Mengikutimu berkeliling dunia (+2 ATK).',
+      img: 'assets/pets/pet_dragon.png',
+      bonusAtk: 2
+    }
+  ],
+
+  MOUNTS: [
+    {
+      id: 'none',
+      name: 'Jalan Kaki',
+      desc: 'Kecepatan berjalan normal.',
+      img: null,
+      speed: 0.14
+    },
+    {
+      id: 'bird',
+      name: 'Burung Chubby',
+      desc: 'Tunggangan burung Peco lincah! (+50% Kecepatan Jelajah)',
+      img: 'assets/pets/mount_bird.png',
+      speed: 0.21
+    },
+    {
+      id: 'sheep',
+      name: 'Domba Awan',
+      desc: 'Tunggangan domba wol super empuk! (+50% Kecepatan Jelajah)',
+      img: 'assets/pets/mount_sheep.png',
+      speed: 0.21
+    }
+  ],
 
   QUESTS: [
     {

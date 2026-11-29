@@ -20,6 +20,11 @@ window.RPG.Renderer3D = (function () {
   let worldMapId = null;
   let worldHero = null;
   let worldHeroKey = '';
+  let worldPet = null;
+  let worldPetId = 'none';
+  let petPos = null;
+  let worldMount = null;
+  let worldMountId = 'none';
   let worldNpcs = [];
   let worldChests = {};
   let worldAnimObjs = [];
@@ -464,7 +469,7 @@ window.RPG.Renderer3D = (function () {
   function loadLunaTex(path) {
     if (!imgTexLoader && window.THREE) imgTexLoader = new THREE.TextureLoader();
     if (!lunaTexCache[path]) {
-      const tex = imgTexLoader.load(path + '?v=21');
+      const tex = imgTexLoader.load(path + '?v=22');
       tex.minFilter = THREE.LinearFilter;
       tex.magFilter = THREE.LinearFilter;
       lunaTexCache[path] = tex;
@@ -601,15 +606,16 @@ window.RPG.Renderer3D = (function () {
         u.sprite.material.needsUpdate = true;
       }
 
+      const mountLift = u.mountLift || 0;
       if (isAttacking) {
         const s = Math.sin(time * 0.65);
-        u.pelvis.position.y = 0.08 + Math.abs(s) * 0.1;
+        u.pelvis.position.y = mountLift + 0.08 + Math.abs(s) * 0.1;
         u.sprite.material.rotation = flipX * -0.14;
         u.sprite.scale.set(flipX * u.baseSize * 1.12, u.baseSize * 1.06, 1);
       } else if (walking) {
-        const s = Math.sin(time * 0.36);
-        u.pelvis.position.y = Math.abs(s) * 0.14;
-        u.sprite.material.rotation = s * 0.095;
+        const s = Math.sin(time * (mountLift > 0 ? 0.44 : 0.36));
+        u.pelvis.position.y = mountLift + Math.abs(s) * (mountLift > 0 ? 0.18 : 0.14);
+        u.sprite.material.rotation = s * 0.085;
         u.sprite.scale.set(
           flipX * u.baseSize * (1 + Math.abs(s) * 0.035),
           u.baseSize * (1 - Math.abs(s) * 0.035),
@@ -617,7 +623,7 @@ window.RPG.Renderer3D = (function () {
         );
       } else {
         const breath = Math.sin(time * 0.075);
-        u.pelvis.position.y = 0;
+        u.pelvis.position.y = mountLift + (mountLift > 0 ? Math.sin(time * 0.09) * 0.03 : 0);
         u.sprite.material.rotation *= 0.8;
         u.sprite.scale.set(flipX * u.baseSize, u.baseSize * (1 + breath * 0.02), 1);
       }
@@ -642,193 +648,55 @@ window.RPG.Renderer3D = (function () {
     worldEffects.push({ mesh: arc, life: 16, maxLife: 16 });
   }
 
-  // ---------- 3D MONSTER & BOSS MODELS ----------
+  // ---------- LUNA LEGACY ILLUSTRATED 3D MONSTER & BOSS RIG ----------
   function createEnemy3D(id) {
     const g = new THREE.Group();
-    const parts = {};
+    const isBoss = id === 'malakor' || id === 'crystal_guardian';
+    const baseSize = isBoss ? 2.15 : 1.72;
+    const mPath = window.RPG.Sprites && window.RPG.Sprites.getMonsterImagePath
+      ? window.RPG.Sprites.getMonsterImagePath(id)
+      : `assets/monsters/${id}.png`;
 
-    switch (id) {
-      case 'slime': {
-        const body = new THREE.Mesh(
-          new THREE.SphereGeometry(0.82, 22, 18),
-          mat(0x2ec4b6, { roughness: 0.15, metalness: 0.08, transparent: true, opacity: 0.9, emissive: 0x0d5c63, emissiveIntensity: 0.22 })
-        );
-        body.scale.set(1.15, 0.84, 1.05);
-        body.position.y = 0.66;
-        body.castShadow = true;
-        g.add(body);
-        [-0.26, 0.26].forEach((x) => {
-          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), mat(0x0f172a, { roughness: 0.1 }));
-          eye.position.set(x, 0.76, 0.76);
-          const shine = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: 1 }));
-          shine.position.set(x - 0.03, 0.8, 0.85);
-          g.add(eye, shine);
-        });
-        parts.squashBody = body;
-        break;
-      }
-      case 'goblin': {
-        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.62, 12), mat(0x7f4f24));
-        torso.position.y = 0.54; torso.castShadow = true;
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 14), mat(0x52b788));
-        head.position.y = 1.12; head.castShadow = true;
-        g.add(torso, head);
-        [-1, 1].forEach((s) => {
-          const ear = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.4, 6), mat(0x52b788));
-          ear.position.set(s * 0.46, 1.16, 0); ear.rotation.z = -s * 1.25;
-          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), mat(0xffbe0b, { emissive: 0xff0000, emissiveIntensity: 0.7 }));
-          eye.position.set(s * 0.14, 1.15, 0.32);
-          g.add(ear, eye);
-        });
-        const dagger = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.54, 6), mat(0xdbe4ee, { metalness: 0.7, roughness: 0.2 }));
-        dagger.position.set(0.52, 0.82, 0.24); dagger.rotation.x = 0.6;
-        g.add(dagger);
-        break;
-      }
-      case 'wolf': {
-        const body = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.52, 1.22), mat(0x5c6b73));
-        body.position.set(0, 0.6, 0); body.castShadow = true;
-        const mane = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 12), mat(0xc2dfe3));
-        mane.position.set(0, 0.86, 0.44);
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), mat(0x6c757d));
-        head.position.set(0, 0.94, 0.7);
-        const snout = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.17, 0.3), mat(0x495057));
-        snout.position.set(0, 0.86, 0.96);
-        g.add(body, mane, head, snout);
-        [-1, 1].forEach((s) => {
-          const ear = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.26, 6), mat(0x343a40));
-          ear.position.set(s * 0.17, 1.25, 0.66);
-          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), mat(0xff4d6d, { emissive: 0xff0054, emissiveIntensity: 0.9 }));
-          eye.position.set(s * 0.13, 0.98, 0.95);
-          g.add(ear, eye);
-        });
-        [[-0.22, 0.4], [0.22, 0.4], [-0.22, -0.4], [0.22, -0.4]].forEach(([lx, lz]) => {
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.46, 8), mat(0x343a40));
-          leg.position.set(lx, 0.23, lz); g.add(leg);
-        });
-        break;
-      }
-      case 'mushroom': {
-        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 0.7, 14), mat(0xf3e1c0));
-        stem.position.y = 0.35; stem.castShadow = true;
-        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.84, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), mat(0x9d4edd, { emissive: 0x3c096c, emissiveIntensity: 0.35 }));
-        cap.position.y = 0.64; cap.castShadow = true;
-        g.add(stem, cap);
-        [[-0.34, 1.12, 0.46], [0.34, 1.18, 0.4], [0, 1.4, 0.1]].forEach(([sx, sy, sz]) => {
-          const spot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), mat(0xfff0f6, { emissive: 0xffb3d9, emissiveIntensity: 0.4 }));
-          spot.position.set(sx, sy, sz); g.add(spot);
-        });
-        [-0.14, 0.14].forEach((ex) => {
-          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), mat(0x111111));
-          eye.position.set(ex, 0.45, 0.35); g.add(eye);
-        });
-        break;
-      }
-      case 'bat': {
-        const body = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 12), mat(0x5a189a));
-        body.position.y = 1.25; body.castShadow = true;
-        g.add(body);
-        const lw = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.4, 0.06), mat(0x3c096c));
-        lw.position.set(-0.6, 1.32, 0);
-        const rw = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.4, 0.06), mat(0x3c096c));
-        rw.position.set(0.6, 1.32, 0);
-        g.add(lw, rw);
-        [-0.13, 0.13].forEach((ex) => {
-          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), mat(0xff0054, { emissive: 0xff0054, emissiveIntensity: 1 }));
-          eye.position.set(ex, 1.28, 0.32); g.add(eye);
-        });
-        parts.leftWing = lw; parts.rightWing = rw;
-        break;
-      }
-      case 'skeleton': {
-        const armor = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.82, 10), mat(0x495057, { metalness: 0.4 }));
-        armor.position.y = 0.64; armor.castShadow = true;
-        const skull = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 14), mat(0xf8f9fa));
-        skull.position.y = 1.3; skull.castShadow = true;
-        const sword = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.1, 0.05), mat(0x80ffdb, { emissive: 0x00b4d8, emissiveIntensity: 0.7 }));
-        sword.position.set(0.56, 1.02, 0.2); sword.rotation.z = -0.25;
-        g.add(armor, skull, sword);
-        [-0.12, 0.12].forEach((ex) => {
-          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), mat(0x4cc9f0, { emissive: 0x4cc9f0, emissiveIntensity: 1 }));
-          eye.position.set(ex, 1.3, 0.3); g.add(eye);
-        });
-        break;
-      }
-      case 'golem': {
-        const torso = new THREE.Mesh(new THREE.DodecahedronGeometry(0.72, 0), mat(0x6c757d, { roughness: 0.85 }));
-        torso.position.y = 1.02; torso.castShadow = true;
-        const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.25, 0), mat(0x4cc9f0, { emissive: 0x4cc9f0, emissiveIntensity: 0.95 }));
-        core.position.set(0, 1.02, 0.6);
-        const la = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.92, 0.36), mat(0x495057));
-        la.position.set(-0.9, 0.86, 0.1);
-        const ra = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.92, 0.36), mat(0x495057));
-        ra.position.set(0.9, 0.86, 0.1);
-        g.add(torso, core, la, ra);
-        parts.spinCore = core;
-        break;
-      }
-      case 'crystal_guardian': {
-        const core = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.88, 0),
-          mat(0x80ffdb, { emissive: 0x00b4d8, emissiveIntensity: 0.65, roughness: 0.15, metalness: 0.2 })
-        );
-        core.scale.set(0.85, 1.35, 0.85);
-        core.position.y = 1.42; core.castShadow = true;
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.08, 10, 28), mat(0xffd166, { emissive: 0xffb703, emissiveIntensity: 0.7, metalness: 0.6 }));
-        ring.position.y = 1.42;
-        g.add(core, ring);
-        parts.spinCore = core; parts.spinRing = ring;
-        break;
-      }
-      case 'shadow_knight': {
-        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.52, 1.12, 12), mat(0x240046, { metalness: 0.45 }));
-        body.position.y = 0.7; body.castShadow = true;
-        const helm = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 14), mat(0x3c096c, { metalness: 0.5 }));
-        helm.position.y = 1.46;
-        g.add(body, helm);
-        [-0.13, 0.13].forEach((ex) => {
-          const eye = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.055, 0.06), mat(0xff0054, { emissive: 0xff0054, emissiveIntensity: 1 }));
-          eye.position.set(ex, 1.46, 0.34); g.add(eye);
-        });
-        break;
-      }
-      case 'dark_mage': {
-        const robe = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.22, 14), mat(0x240046));
-        robe.position.y = 0.62; robe.castShadow = true;
-        const hat = new THREE.Mesh(new THREE.ConeGeometry(0.52, 0.82, 12), mat(0x5a189a));
-        hat.position.y = 1.66;
-        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 12), mat(0xff006e, { emissive: 0xff006e, emissiveIntensity: 1 }));
-        orb.position.set(0.72, 1.18, 0.2);
-        g.add(robe, hat, orb);
-        parts.orbitOrb = orb;
-        break;
-      }
-      case 'malakor': {
-        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.72, 1.42, 12), mat(0x240046, { metalness: 0.4 }));
-        torso.position.y = 0.9; torso.castShadow = true;
-        const core = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 12), mat(0xff6d00, { emissive: 0xff4d00, emissiveIntensity: 1.2 }));
-        core.position.set(0, 1.02, 0.56);
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.44, 16, 14), mat(0x3c096c));
-        head.position.y = 1.88;
-        const lw = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.9, 0.08), mat(0x6b0f26, { emissive: 0x3b0514, emissiveIntensity: 0.4 }));
-        lw.position.set(-1.02, 1.42, -0.35); lw.rotation.y = 0.35;
-        const rw = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.9, 0.08), mat(0x6b0f26, { emissive: 0x3b0514, emissiveIntensity: 0.4 }));
-        rw.position.set(1.02, 1.42, -0.35); rw.rotation.y = -0.35;
-        g.add(torso, core, head, lw, rw);
-        [-1, 1].forEach((s) => {
-          const horn = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.75, 8), mat(0xff0054, { emissive: 0xa4161a, emissiveIntensity: 0.6 }));
-          horn.position.set(s * 0.4, 2.34, 0.05); horn.rotation.z = -s * 0.5;
-          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), mat(0xffd166, { emissive: 0xffbe0b, emissiveIntensity: 1.2 }));
-          eye.position.set(s * 0.17, 1.92, 0.4);
-          g.add(horn, eye);
-        });
-        parts.leftWing = lw; parts.rightWing = rw;
-        break;
-      }
-      default: {
-        const b = new THREE.Mesh(new THREE.SphereGeometry(0.7, 16, 14), mat(0x4cc9f0));
-        b.position.y = 0.7; g.add(b);
-      }
+    // Soft dark ground contact shadow
+    const shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(isBoss ? 0.85 : 0.62, 24),
+      new THREE.MeshBasicMaterial({ color: 0x090d1a, transparent: true, opacity: 0.42, depthWrite: false })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.03;
+    g.add(shadow);
+
+    const spMat = new THREE.SpriteMaterial({
+      map: loadLunaTex(mPath),
+      transparent: true,
+      alphaTest: 0.06
+    });
+    const sp = new THREE.Sprite(spMat);
+    sp.scale.set(baseSize, baseSize, 1);
+    sp.position.y = baseSize * 0.48;
+    g.add(sp);
+
+    const parts = { squashSprite: sp, baseSize };
+
+    // Dramatic 3D Aura Ring & Orbiting Crystals for Bosses!
+    if (isBoss) {
+      const auraColor = id === 'malakor' ? 0xff2a55 : 0x4cc9f0;
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.95, 1.18, 32),
+        new THREE.MeshBasicMaterial({ color: auraColor, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.05;
+      g.add(ring);
+      parts.bossRing = ring;
+
+      const orb = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.22, 0),
+        mat(id === 'malakor' ? 0xffbe0b : 0x80ffdb, { emissive: auraColor, emissiveIntensity: 1.1 })
+      );
+      orb.position.set(1.05, 1.25, 0);
+      g.add(orb);
+      parts.orbitOrb = orb;
     }
 
     g.userData = parts;
@@ -1058,6 +926,16 @@ window.RPG.Renderer3D = (function () {
     (mapData.npcs || []).forEach((npc) => {
       if (npc.flagRequiredAbsent && state.flags[npc.flagRequiredAbsent]) return;
       const n3d = createChibi3D(npc.style, 'knight', 'male', npc.name);
+      // Use Baby Gryphon sprite directly for Crystal Guardian Mini Boss!
+      if (npc.enemyId === 'crystal_guardian' && n3d.userData && n3d.userData.sprite) {
+        const gTex = loadLunaTex('assets/monsters/crystal_guardian.png');
+        n3d.userData.texFront = gTex;
+        n3d.userData.texSide = gTex;
+        n3d.userData.texBack = gTex;
+        n3d.userData.texAttack = gTex;
+        n3d.userData.sprite.material.map = gTex;
+        n3d.userData.sprite.material.needsUpdate = true;
+      }
       n3d.position.set(npc.x, 0, npc.y);
       n3d.rotation.y = dirToAngle(npc.dir || 'down');
       activeGroup.add(n3d);
@@ -1072,8 +950,74 @@ window.RPG.Renderer3D = (function () {
     worldHero.rotation.y = dirToAngle(state.dir);
     activeGroup.add(worldHero);
 
+    // Initialize Companion Pet & Rideable Mount
+    worldPet = null;
+    worldPetId = 'none';
+    petPos = new THREE.Vector3(state.x - 0.85, 0, state.y + 0.55);
+    worldMount = null;
+    worldMountId = 'none';
+    syncWorldPetAndMount(state);
+
     camPos.set(state.x, 6.2, state.y + 6.5);
     camLook.set(state.x, 0.75, state.y);
+  }
+
+  function createPetOrMountSprite(path, size, shadowRad) {
+    const grp = new THREE.Group();
+    const sh = new THREE.Mesh(
+      new THREE.CircleGeometry(shadowRad, 18),
+      new THREE.MeshBasicMaterial({ color: 0x0a1426, transparent: true, opacity: 0.32, depthWrite: false })
+    );
+    sh.rotation.x = -Math.PI / 2;
+    sh.position.y = 0.025;
+    grp.add(sh);
+
+    const sp = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: loadLunaTex(path), transparent: true, alphaTest: 0.06 })
+    );
+    sp.scale.set(size, size, 1);
+    sp.position.y = size * 0.46;
+    grp.add(sp);
+    grp.userData = { sprite: sp, baseSize: size, flipX: 1 };
+    return grp;
+  }
+
+  function syncWorldPetAndMount(state) {
+    if (!activeGroup || !worldHero) return;
+    const desiredPet = (state.hero && state.hero.pet) || 'none';
+    const desiredMount = (state.hero && state.hero.mount) || 'none';
+
+    if (desiredPet !== worldPetId) {
+      if (worldPet) {
+        activeGroup.remove(worldPet);
+        worldPet = null;
+      }
+      worldPetId = desiredPet;
+      if (desiredPet === 'bunny' || desiredPet === 'dragon') {
+        worldPet = createPetOrMountSprite(`assets/pets/pet_${desiredPet}.png`, 1.02, 0.3);
+        if (!petPos) petPos = new THREE.Vector3(state.x - 0.85, 0, state.y + 0.55);
+        worldPet.position.copy(petPos);
+        activeGroup.add(worldPet);
+      }
+    }
+
+    if (desiredMount !== worldMountId) {
+      if (worldMount) {
+        activeGroup.remove(worldMount);
+        worldMount = null;
+      }
+      worldMountId = desiredMount;
+      if (desiredMount === 'bird' || desiredMount === 'sheep') {
+        worldMount = createPetOrMountSprite(`assets/pets/mount_${desiredMount}.png`, 1.98, 0.58);
+        worldMount.userData.sprite.renderOrder = 1;
+        worldHero.userData.sprite.renderOrder = 2;
+        worldHero.userData.mountLift = 0.56;
+        activeGroup.add(worldMount);
+      } else {
+        worldHero.userData.mountLift = 0;
+        worldHero.userData.sprite.renderOrder = 0;
+      }
+    }
   }
 
   function dirToAngle(dir) {
@@ -1105,8 +1049,47 @@ window.RPG.Renderer3D = (function () {
     });
 
     // Smooth 4-directional Luna Legacy pose switching + walk stride!
+    syncWorldPetAndMount(state);
     worldHero.position.set(pxTile, 0, pyTile);
     animateChibi(worldHero, walking, tick, null, state.dir);
+
+    // Rideable Mount right beneath Hero (synced gallop + direction flip!)
+    if (worldMount) {
+      const mU = worldMount.userData;
+      if (state.dir === 'right') mU.flipX = -1;
+      else if (state.dir === 'left') mU.flipX = 1;
+      worldMount.position.set(pxTile, 0, pyTile + 0.04);
+      const gall = walking ? Math.abs(Math.sin(tick * 0.44)) * 0.16 : Math.sin(tick * 0.09) * 0.025;
+      mU.sprite.position.y = mU.baseSize * 0.44 + gall;
+      const sq = walking ? Math.sin(tick * 0.44) * 0.045 : 0;
+      mU.sprite.scale.set(mU.flipX * mU.baseSize * (1 + Math.abs(sq)), mU.baseSize * (1 - Math.abs(sq)), 1);
+    }
+
+    // Cute Companion Pet smoothly following behind Hero!
+    if (worldPet && petPos) {
+      const behindMap = {
+        up: [0.35, 0.92],
+        down: [-0.55, -0.82],
+        left: [0.95, 0.2],
+        right: [-0.95, 0.2]
+      };
+      const [bx, bz] = behindMap[state.dir] || [-0.6, 0.7];
+      const tx = pxTile + bx;
+      const tz = pyTile + bz;
+      const dx = tx - petPos.x;
+      const dz = tz - petPos.z;
+      const dist = Math.hypot(dx, dz);
+      petPos.x += dx * 0.1;
+      petPos.z += dz * 0.1;
+      worldPet.position.set(petPos.x, 0, petPos.z);
+
+      const pU = worldPet.userData;
+      if (Math.abs(dx) > 0.02) pU.flipX = dx > 0 ? -1 : 1;
+      const hopping = dist > 0.12 || walking;
+      const hop = hopping ? Math.abs(Math.sin(tick * 0.34)) * 0.22 : Math.abs(Math.sin(tick * 0.1)) * 0.05;
+      pU.sprite.position.y = pU.baseSize * 0.45 + hop;
+      pU.sprite.scale.set(pU.flipX * pU.baseSize, pU.baseSize, 1);
+    }
 
     heroPointLight.position.set(pxTile, 2.2, pyTile);
 
@@ -1632,17 +1615,21 @@ window.RPG.Renderer3D = (function () {
         battleEnemy.position.set(1.55 + recoil + eShake, bob, -0.85 - recoil * 0.3);
 
         const u = battleEnemy.userData || {};
-        if (u.squashBody) u.squashBody.scale.y = 0.84 + Math.sin(tick * 0.12) * 0.08;
-        if (u.leftWing && u.rightWing) {
-          const flap = Math.sin(tick * 0.22) * 0.35;
-          u.leftWing.rotation.z = flap;
-          u.rightWing.rotation.z = -flap;
+        if (u.squashSprite) {
+          const sq = Math.sin(tick * 0.11) * 0.055;
+          const bs = u.baseSize || 1.75;
+          u.squashSprite.scale.set(bs * (1 - sq), bs * (1 + sq), 1);
+          u.squashSprite.material.color.setHex(bState.enemyShake > 0 && tick % 4 < 2 ? 0xff758f : 0xffffff);
         }
-        if (u.spinCore) u.spinCore.rotation.y += 0.03;
-        if (u.spinRing) { u.spinRing.rotation.x += 0.025; u.spinRing.rotation.y += 0.035; }
+        if (u.bossRing) {
+          u.bossRing.rotation.z += 0.035;
+          const rp = 1 + Math.sin(tick * 0.1) * 0.08;
+          u.bossRing.scale.setScalar(rp);
+        }
         if (u.orbitOrb) {
-          u.orbitOrb.position.x = Math.cos(tick * 0.08) * 0.85;
-          u.orbitOrb.position.z = Math.sin(tick * 0.08) * 0.85;
+          u.orbitOrb.position.x = Math.cos(tick * 0.08) * 1.05;
+          u.orbitOrb.position.z = Math.sin(tick * 0.08) * 1.05;
+          u.orbitOrb.rotation.y += 0.06;
         }
       }
     }

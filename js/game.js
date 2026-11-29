@@ -146,6 +146,8 @@ window.RPG.Game = (function () {
         gold: 60,
         weapon: 'wooden_sword',
         armor: 'traveler_tunic',
+        pet: 'bunny',
+        mount: 'none',
         inventory: {
           potion: 3,
           ether: 1
@@ -186,6 +188,10 @@ window.RPG.Game = (function () {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return false;
       state = JSON.parse(raw);
+      if (state && state.hero) {
+        if (state.hero.pet === undefined) state.hero.pet = 'bunny';
+        if (state.hero.mount === undefined) state.hero.mount = 'none';
+      }
       return true;
     } catch {
       return false;
@@ -687,12 +693,14 @@ window.RPG.Game = (function () {
 
   function getTotalAtk() {
     const w = Data.ITEMS[state.hero.weapon];
-    return state.hero.atk + (w ? w.atk : 0);
+    const pet = (Data.PETS || []).find((p) => p.id === state.hero.pet);
+    return state.hero.atk + (w ? w.atk : 0) + (pet && pet.bonusAtk ? pet.bonusAtk : 0);
   }
 
   function getTotalDef() {
     const a = Data.ITEMS[state.hero.armor];
-    return state.hero.def + (a ? a.def : 0);
+    const pet = (Data.PETS || []).find((p) => p.id === state.hero.pet);
+    return state.hero.def + (a ? a.def : 0) + (pet && pet.bonusDef ? pet.bonusDef : 0);
   }
 
   // ---------- MOVEMENT & COLLISION ----------
@@ -728,6 +736,8 @@ window.RPG.Game = (function () {
     move.toX = nx;
     move.toY = ny;
     move.progress = 0;
+    const activeMount = (Data.MOUNTS || []).find((m) => m.id === state.hero.mount);
+    move.speed = activeMount && activeMount.speed ? activeMount.speed : 0.14;
   }
 
   function onStepComplete() {
@@ -893,6 +903,8 @@ window.RPG.Game = (function () {
     if (pauseTab === 'status') {
       const w = Data.ITEMS[h.weapon];
       const a = Data.ITEMS[h.armor];
+      const petObj = (Data.PETS || []).find((p) => p.id === h.pet) || { name: 'Tanpa Pet' };
+      const mountObj = (Data.MOUNTS || []).find((m) => m.id === h.mount) || { name: 'Jalan Kaki' };
       c.innerHTML = `
         <div class="stat-grid">
           <div class="info-panel">
@@ -906,11 +918,13 @@ window.RPG.Game = (function () {
           </div>
           <div class="info-panel">
             <h4>KEKUATAN &amp; PERLENGKAPAN</h4>
-            <div>Total ATK: <b>${getTotalAtk()}</b> (Dasar ${h.atk} + ${w ? w.atk : 0})</div>
-            <div>Total DEF: <b>${getTotalDef()}</b> (Dasar ${h.def} + ${a ? a.def : 0})</div>
+            <div>Total ATK: <b>${getTotalAtk()}</b></div>
+            <div>Total DEF: <b>${getTotalDef()}</b></div>
             <div style="margin-top:8px;">⚔️ Senjata: <b>${w ? w.name : '-'}</b></div>
             <div>🛡️ Zirah: <b>${a ? a.name : '-'}</b></div>
-            <div style="margin-top:8px; color:#a8b5d6;">Monster dikalahkan: ${h.defeatedCount || 0}</div>
+            <div>🐾 Pet: <b>${petObj.name}</b></div>
+            <div>🐥 Mount: <b>${mountObj.name}</b></div>
+            <div style="margin-top:6px; color:#a8b5d6;">Monster dikalahkan: ${h.defeatedCount || 0}</div>
           </div>
         </div>
       `;
@@ -1014,6 +1028,63 @@ window.RPG.Game = (function () {
           renderPauseMenu();
         });
       });
+    } else if (pauseTab === 'pet') {
+      const petsHtml = (Data.PETS || [])
+        .map((p) => {
+          const active = (h.pet || 'none') === p.id;
+          const imgHtml = p.img
+            ? `<img class="pet-thumb" src="${p.img}?v=22" alt="${p.name}" />`
+            : `<div class="pet-thumb-empty">🚫</div>`;
+          return `
+            <button type="button" class="pet-card ${active ? 'active' : ''}" data-pick-pet="${p.id}">
+              ${imgHtml}
+              <div class="pet-card-name">${active ? '★ ' : ''}${p.name}</div>
+              <div class="pet-card-desc">${p.desc}</div>
+            </button>
+          `;
+        })
+        .join('');
+
+      const mountsHtml = (Data.MOUNTS || [])
+        .map((m) => {
+          const active = (h.mount || 'none') === m.id;
+          const imgHtml = m.img
+            ? `<img class="pet-thumb" src="${m.img}?v=22" alt="${m.name}" />`
+            : `<div class="pet-thumb-empty">🥾</div>`;
+          return `
+            <button type="button" class="pet-card ${active ? 'active' : ''}" data-pick-mount="${m.id}">
+              ${imgHtml}
+              <div class="pet-card-name">${active ? '★ ' : ''}${m.name}</div>
+              <div class="pet-card-desc">${m.desc}</div>
+            </button>
+          `;
+        })
+        .join('');
+
+      c.innerHTML = `
+        <div class="info-panel">
+          <div class="pet-mount-section-title">🐾 PILIH PET PENDAMPING (MENGIKUTI DI DUNIA)</div>
+          <div class="pet-mount-grid">${petsHtml}</div>
+          <div class="pet-mount-section-title">🐥 PILIH TUNGGANGAN / MOUNT (+50% KECEPATAN)</div>
+          <div class="pet-mount-grid">${mountsHtml}</div>
+        </div>
+      `;
+
+      c.querySelectorAll('[data-pick-pet]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          h.pet = btn.dataset.pickPet;
+          Audio.sfx('confirm');
+          renderPauseMenu();
+        });
+      });
+
+      c.querySelectorAll('[data-pick-mount]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          h.mount = btn.dataset.pickMount;
+          Audio.sfx('confirm');
+          renderPauseMenu();
+        });
+      });
     } else if (pauseTab === 'quest') {
       const q = Data.QUESTS.find((qObj) => qObj.id === state.questId) || Data.QUESTS[0];
       c.innerHTML = `
@@ -1025,7 +1096,7 @@ window.RPG.Game = (function () {
         <div class="info-panel" style="margin-top:10px;">
           <h4>PETA DUNIA NGINEPTOUR (BLUE LAND REGION)</h4>
           <img
-            src="assets/world/world_map.jpg?v=21"
+            src="assets/world/world_map.jpg?v=22"
             alt="Peta Dunia NginepTour"
             style="width:100%; border-radius:6px; border:2px solid #ffd166; margin-bottom:8px; display:block;"
           />

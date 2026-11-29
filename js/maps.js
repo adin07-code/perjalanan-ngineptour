@@ -93,7 +93,7 @@ window.RPG.Maps = (function () {
         },
         {
           id: 'merchant_bram',
-          name: 'Pedagang Bram',
+          name: 'Alice (Ramuan)',
           style: 'merchant',
           x: 4,
           y: 4,
@@ -101,8 +101,17 @@ window.RPG.Maps = (function () {
           type: 'shop'
         },
         {
+          id: 'blacksmith_grunt',
+          name: 'Pandai Besi Grunt',
+          style: 'blacksmith',
+          x: 6,
+          y: 4,
+          dir: 'down',
+          type: 'shop'
+        },
+        {
           id: 'innkeeper_lyra',
-          name: 'Lyra (Penginapan)',
+          name: 'Bubble (Penginapan)',
           style: 'innkeeper',
           x: 15,
           y: 4,
@@ -111,15 +120,15 @@ window.RPG.Maps = (function () {
         },
         {
           id: 'guard_garon',
-          name: 'Penjaga Garon',
+          name: 'Penjaga Leon',
           style: 'guard',
           x: 12,
           y: 2,
           dir: 'left',
           type: 'talk',
           dialog: [
-            'Hati-hati di luar sana, {name}! Hutan Zamrud sekarang dipenuhi Slime, Goblin, dan Serigala.',
-            'Jika HP mulai menipis, kembalilah ke Penginapan Lyra atau gunakan sihir Sembuh dari menu!'
+            'Hati-hati di luar sana, {name}! Hutan Zamrud sekarang dipenuhi Slime Biru, Torto, Wooly, dan Jamur Mushy!',
+            'Jangan lupa pilih Pet & Tungganganmu di menu PET & MOUNT agar petualanganmu makin cepat dan seru!'
           ]
         }
       ]
