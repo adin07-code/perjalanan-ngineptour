@@ -2154,6 +2154,15 @@ window.RPG.Game = (function () {
     if (R3D) {
       R3D.init(document.getElementById('canvas-3d'));
     }
+    if (Sprites && Sprites.onReady) {
+      Sprites.onReady(() => {
+        if (mode === 'nickname') renderClassPreviews();
+        if (state) {
+          lastAvatarKey = null;
+          updateExploreHUD();
+        }
+      });
+    }
     updateContinueButton();
     bindEvents();
     requestAnimationFrame(loop);

@@ -7,7 +7,52 @@ window.RPG = window.RPG || {};
 window.RPG.Sprites = (function () {
   const tileCache = {};
   const enemyCache = {};
+  const charImages = {};
+  const readyCallbacks = [];
   const TILE_RES = 64; // High-res smooth painted tiles
+
+  const CHAR_FILES = {
+    knight_male: 'assets/chars/knight_male.png',
+    knight_female: 'assets/chars/knight_female.png',
+    elf_male: 'assets/chars/elf_male.png',
+    elf_female: 'assets/chars/elf_female.png',
+    ninja_male: 'assets/chars/ninja_male.png',
+    ninja_female: 'assets/chars/ninja_female.png',
+    mage_male: 'assets/chars/mage_male.png',
+    mage_female: 'assets/chars/mage_female.png',
+    npc_elder: 'assets/chars/npc_elder.png',
+    npc_merchant: 'assets/chars/npc_merchant.png',
+    npc_innkeeper: 'assets/chars/npc_innkeeper.png',
+    npc_guard: 'assets/chars/npc_guard.png',
+    npc_boss: 'assets/chars/npc_boss.png'
+  };
+
+  function getCharKey(style, heroClass = 'knight', gender = 'male') {
+    if (style === 'hero') return `${heroClass || 'knight'}_${gender || 'male'}`;
+    if (HERO_STYLES[style]) return `${style}_${gender || 'male'}`;
+    return `npc_${style}`;
+  }
+
+  function getCharImagePath(style, heroClass = 'knight', gender = 'male') {
+    const key = getCharKey(style, heroClass, gender);
+    return CHAR_FILES[key] || CHAR_FILES.knight_male;
+  }
+
+  // Preload all Luna Online chibi PNGs cleanly
+  Object.entries(CHAR_FILES).forEach(([key, src]) => {
+    const im = new Image();
+    im.onload = () => {
+      charImages[key] = im;
+      readyCallbacks.forEach((cb) => {
+        try { cb(); } catch {}
+      });
+    };
+    im.src = src + '?v=17';
+  });
+
+  function onReady(cb) {
+    readyCallbacks.push(cb);
+  }
 
   function createCanvas(w, h) {
     const c = document.createElement('canvas');
@@ -666,6 +711,20 @@ window.RPG.Sprites = (function () {
   }
 
   function drawCharacter(ctx, x, y, size, style, dir = 'down', step = 0, heroClass = 'knight', gender = 'male') {
+    const cKey = getCharKey(style, heroClass, gender);
+    const loadedImg = charImages[cKey];
+    if (loadedImg && loadedImg.complete && loadedImg.naturalWidth > 0) {
+      const bounce = step % 2 === 1 ? -size * 0.05 : 0;
+      const tilt = step % 2 === 1 ? 0.045 : 0;
+      ctx.save();
+      ctx.translate(x + size / 2, y + size / 2 + bounce);
+      if (dir === 'right') ctx.scale(-1, 1);
+      if (tilt) ctx.rotate(tilt);
+      ctx.drawImage(loadedImg, -size * 0.56, -size * 0.56, size * 1.12, size * 1.12);
+      ctx.restore();
+      return;
+    }
+
     const pal = resolvePalette(style, heroClass);
     const isHero = style === 'hero' || !!HERO_STYLES[style];
     const isFemale = (isHero && gender === 'female') || style === 'innkeeper';
@@ -969,14 +1028,21 @@ window.RPG.Sprites = (function () {
 
   // Generate crisp circular Hero Avatar Portrait for the Luna-style HUD
   function getAvatarDataURL(heroClass = 'knight', gender = 'male') {
-    const c = createCanvas(72, 72);
+    const c = createCanvas(84, 84);
     const ctx = c.getContext('2d');
-    const bg = ctx.createRadialGradient(36, 30, 6, 36, 36, 36);
+    const bg = ctx.createRadialGradient(42, 36, 8, 42, 42, 42);
     bg.addColorStop(0, gender === 'female' ? '#ff99c8' : '#5ec2ff');
     bg.addColorStop(1, gender === 'female' ? '#5e2369' : '#1b3b7a');
     ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, 72, 72);
-    drawCharacter(ctx, -4, 4, 80, 'hero', 'down', 0, heroClass, gender);
+    ctx.fillRect(0, 0, 84, 84);
+    const cKey = getCharKey('hero', heroClass, gender);
+    const loadedImg = charImages[cKey];
+    if (loadedImg && loadedImg.complete && loadedImg.naturalWidth > 0) {
+      // Zoom neatly onto the cute Luna Online anime face!
+      ctx.drawImage(loadedImg, -22, -4, 128, 128);
+    } else {
+      drawCharacter(ctx, -4, 4, 92, 'hero', 'down', 0, heroClass, gender);
+    }
     return c.toDataURL();
   }
 
@@ -1314,5 +1380,5 @@ window.RPG.Sprites = (function () {
     return c;
   }
 
-  return { makeTile, drawCharacter, getEnemySprite, getAvatarDataURL, HERO_STYLES };
+  return { makeTile, drawCharacter, getEnemySprite, getAvatarDataURL, getCharImagePath, onReady, HERO_STYLES };
 })();

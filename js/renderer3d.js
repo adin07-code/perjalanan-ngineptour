@@ -45,6 +45,22 @@ window.RPG.Renderer3D = (function () {
   let tick = 0;
   const faceTexCache = {};
   const labelTexCache = {};
+  const spriteTexCache = {};
+  let texLoader = null;
+
+  function getLunaCharTexture(style, heroClass = 'knight', gender = 'male') {
+    if (!texLoader && window.THREE) texLoader = new THREE.TextureLoader();
+    const path = window.RPG.Sprites && window.RPG.Sprites.getCharImagePath
+      ? window.RPG.Sprites.getCharImagePath(style, heroClass, gender)
+      : 'assets/chars/knight_male.png';
+    if (!spriteTexCache[path]) {
+      const tex = texLoader.load(path + '?v=17');
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      spriteTexCache[path] = tex;
+    }
+    return spriteTexCache[path];
+  }
 
   // Shared palettes matching Sprites.HERO_STYLES
   const HERO_PAL = {
@@ -257,296 +273,100 @@ window.RPG.Renderer3D = (function () {
     return sp;
   }
 
-  // ---------- LUNA ONLINE 3D CHIBI CHARACTER BUILDER ----------
+  // ---------- LUNA ONLINE CHIBI 3D BILLBOARD CHARACTER RIG ----------
   function createChibi3D(style, heroClass = 'knight', gender = 'male', labelText = '') {
     const isHero = style === 'hero' || !!HERO_PAL[style];
-    const pal = isHero ? (HERO_PAL[style === 'hero' ? heroClass : style] || HERO_PAL.knight) : (NPC_PAL[style] || NPC_PAL.elder);
-    const isFemale = (isHero && gender === 'female') || !!pal.female;
-
     const root = new THREE.Group();
     const bodyGrp = new THREE.Group();
     root.add(bodyGrp);
 
-    // Legs / Boots
-    const legGeo = new THREE.CylinderGeometry(0.11, 0.12, 0.34, 10);
-    const bootMat = mat(pal.boot, { roughness: 0.55 });
-    const leftLeg = new THREE.Mesh(legGeo, bootMat);
-    leftLeg.position.set(-0.14, 0.17, 0);
-    leftLeg.castShadow = true;
-    const rightLeg = new THREE.Mesh(legGeo, bootMat);
-    rightLeg.position.set(0.14, 0.17, 0);
-    rightLeg.castShadow = true;
-    bodyGrp.add(leftLeg, rightLeg);
-
-    // Torso (flared dress cone for female, heroic tunic for male)
-    const outfitMat = mat(pal.outfit, { roughness: 0.5 });
-    let torso;
-    if (isFemale) {
-      torso = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.34, 0.46, 14), outfitMat);
-      torso.position.y = 0.52;
-      // Gold skirt trim ring
-      const trim = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.03, 8, 18), mat(pal.trim, { metalness: 0.4 }));
-      trim.rotation.x = Math.PI / 2;
-      trim.position.y = 0.32;
-      bodyGrp.add(trim);
-    } else {
-      torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.46, 12), outfitMat);
-      torso.position.y = 0.53;
-    }
-    torso.castShadow = true;
-    bodyGrp.add(torso);
-
-    // Belt + Gold Buckle
-    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.24, 0.08, 12), mat(0x3b2820));
-    belt.position.y = 0.44;
-    bodyGrp.add(belt);
-    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.06), mat(pal.trim, { metalness: 0.55, roughness: 0.3 }));
-    buckle.position.set(0, 0.44, 0.23);
-    bodyGrp.add(buckle);
-
-    // Cape behind back
-    const cape = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 0.05), mat(pal.cloak, { roughness: 0.7 }));
-    cape.position.set(0, 0.52, -0.22);
-    cape.rotation.x = 0.18;
-    cape.castShadow = true;
-    bodyGrp.add(cape);
-
-    // Articulated Arms
-    const armGeo = new THREE.CylinderGeometry(0.08, 0.075, 0.34, 10);
-    const leftArm = new THREE.Group();
-    leftArm.position.set(-0.29, 0.68, 0);
-    const lArmMesh = new THREE.Mesh(armGeo, outfitMat);
-    lArmMesh.position.y = -0.14;
-    const lHand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), mat(pal.skin));
-    lHand.position.y = -0.31;
-    leftArm.add(lArmMesh, lHand);
-    bodyGrp.add(leftArm);
-
-    const rightArm = new THREE.Group();
-    rightArm.position.set(0.29, 0.68, 0);
-    const rArmMesh = new THREE.Mesh(armGeo, outfitMat);
-    rArmMesh.position.y = -0.14;
-    const rHand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), mat(pal.skin));
-    rHand.position.y = -0.31;
-    rightArm.add(rArmMesh, rHand);
-
-    // 3D Weapon in Hero's right hand!
-    if (isHero) {
-      const wep = new THREE.Group();
-      wep.position.set(0, -0.32, 0.08);
-      wep.rotation.x = Math.PI / 2.6;
-      if (pal.weapon === 'staff') {
-        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.95, 8), mat(0x7f4f24));
-        rod.position.y = 0.25;
-        const orb = new THREE.Mesh(
-          new THREE.SphereGeometry(0.11, 12, 12),
-          mat(0xff70a6, { emissive: 0xff4d94, emissiveIntensity: 0.65, roughness: 0.2 })
-        );
-        orb.position.y = 0.76;
-        wep.add(rod, orb);
-      } else {
-        const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 8), mat(0x5c3317));
-        const guard = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.05, 0.06), mat(0xffd166, { metalness: 0.6 }));
-        guard.position.y = 0.1;
-        const bladeColor = pal.weapon === 'crystal' ? 0x80ffdb : pal.weapon === 'blade' ? 0xdbe4ee : 0xcce4ff;
-        const blade = new THREE.Mesh(
-          new THREE.BoxGeometry(0.08, 0.68, 0.03),
-          mat(bladeColor, { metalness: 0.55, roughness: 0.2, emissive: pal.weapon === 'crystal' ? 0x00b4d8 : 0x224477, emissiveIntensity: 0.3 })
-        );
-        blade.position.y = 0.46;
-        wep.add(hilt, guard, blade);
-      }
-      rightArm.add(wep);
-    }
-    bodyGrp.add(rightArm);
-
-    // Big Cute Luna Online Chibi Head with crisp 3D Anime Eyes & Face!
-    const headGrp = new THREE.Group();
-    headGrp.position.y = 1.12;
-    const headSphere = new THREE.Mesh(
-      new THREE.SphereGeometry(0.37, 22, 18),
-      mat(pal.skin, { roughness: 0.55 })
+    // Soft 3D dark ground shadow disc
+    const shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(0.46, 20),
+      new THREE.MeshBasicMaterial({ color: 0x091326, transparent: true, opacity: 0.36, depthWrite: false })
     );
-    headSphere.castShadow = true;
-    headGrp.add(headSphere);
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.03;
+    root.add(shadow);
 
-    // Crisp 3D Luna Online Anime Eyes (always razor-sharp & visible on +Z front!)
-    const eyeCol = parseInt(pal.eyeCss.replace('#', ''), 16) || 0x1e88e5;
-    [-1, 1].forEach((side) => {
-      const ex = side * 0.135;
-      const ey = -0.02;
-      const ez = 0.34;
-
-      // White sclera
-      const sclera = new THREE.Mesh(
-        new THREE.SphereGeometry(0.088, 12, 10),
-        mat(0xffffff, { roughness: 0.2, emissive: 0xffffff, emissiveIntensity: 0.15 })
+    // Iconic Luna Online glowing golden aura ring under Hero's feet!
+    if (style === 'hero') {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.46, 0.58, 28),
+        new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })
       );
-      sclera.scale.set(0.92, 1.15, 0.38);
-      sclera.position.set(ex, ey, ez);
-      headGrp.add(sclera);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.04;
+      root.add(ring);
+    }
 
-      // Vibrant anime iris
-      const iris = new THREE.Mesh(
-        new THREE.SphereGeometry(0.068, 12, 10),
-        mat(eyeCol, { roughness: 0.15, emissive: eyeCol, emissiveIntensity: pal.horns ? 0.85 : 0.35 })
-      );
-      iris.scale.set(0.88, 1.12, 0.35);
-      iris.position.set(ex, ey - 0.008, ez + 0.018);
-      headGrp.add(iris);
-
-      // Dark pupil
-      const pupil = new THREE.Mesh(
-        new THREE.SphereGeometry(0.036, 10, 8),
-        mat(0x0f172a, { roughness: 0.1 })
-      );
-      pupil.scale.set(0.9, 1.1, 0.35);
-      pupil.position.set(ex, ey - 0.005, ez + 0.03);
-      headGrp.add(pupil);
-
-      // Sparkling white anime eye highlights
-      const shine1 = new THREE.Mesh(
-        new THREE.SphereGeometry(0.024, 8, 8),
-        mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: 1 })
-      );
-      shine1.position.set(ex - 0.025, ey + 0.032, ez + 0.038);
-      const shine2 = new THREE.Mesh(
-        new THREE.SphereGeometry(0.013, 8, 8),
-        mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: 1 })
-      );
-      shine2.position.set(ex + 0.024, ey - 0.028, ez + 0.038);
-      headGrp.add(shine1, shine2);
-
-      // Upper eyelash arc (thicker + cute wing for female!)
-      const lash = new THREE.Mesh(
-        new THREE.BoxGeometry(isFemale ? 0.165 : 0.145, isFemale ? 0.032 : 0.024, 0.03),
-        mat(0x16192b)
-      );
-      lash.position.set(ex + (isFemale ? side * 0.01 : 0), ey + 0.088, ez + 0.015);
-      lash.rotation.z = side * (isFemale ? 0.14 : -0.04);
-      headGrp.add(lash);
-
-      // Rosy anime blush cheeks
-      if (!pal.horns) {
-        const blush = new THREE.Mesh(
-          new THREE.SphereGeometry(0.052, 8, 8),
-          mat(0xff7aa2, { transparent: true, opacity: 0.45, roughness: 0.9 })
-        );
-        blush.scale.set(1.2, 0.65, 0.25);
-        blush.position.set(side * 0.22, -0.115, 0.31);
-        headGrp.add(blush);
-      }
+    // Crisp HD Luna Online Chibi Sprite standing vertically in 3D space!
+    const charTex = getLunaCharTexture(style, heroClass, gender);
+    const spMat = new THREE.SpriteMaterial({
+      map: charTex,
+      transparent: true,
+      alphaTest: 0.08
     });
+    const sp = new THREE.Sprite(spMat);
+    const baseSize = style === 'boss' ? 2.4 : 1.92;
+    sp.scale.set(baseSize, baseSize, 1);
+    sp.position.y = baseSize * 0.49;
+    bodyGrp.add(sp);
 
-    // Cute Smile or Elder White Beard
-    if (pal.beard) {
-      const beard = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.3, 10), mat(0xeef2f7));
-      beard.position.set(0, -0.25, 0.28);
-      beard.rotation.x = Math.PI - 0.25;
-      headGrp.add(beard);
-    } else {
-      const mouth = new THREE.Mesh(
-        new THREE.TorusGeometry(0.042, 0.012, 6, 12, Math.PI),
-        mat(pal.horns ? 0x590d22 : 0x9c5548)
+    // Iconic Luna Online floating blue Quest Crystal above Elder Aldric!
+    let questGem = null;
+    if (style === 'elder') {
+      questGem = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.18, 0),
+        mat(0x80ffdb, { emissive: 0x00b4d8, emissiveIntensity: 0.9, roughness: 0.15 })
       );
-      mouth.position.set(0, -0.14, 0.348);
-      mouth.rotation.z = Math.PI;
-      headGrp.add(mouth);
+      questGem.scale.set(0.7, 1.4, 0.7);
+      questGem.position.set(0, baseSize + 0.55, 0);
+      root.add(questGem);
     }
 
-    // Fluffy 3D Hair Cap + Spiky Bangs (cleanly above the eyes!)
-    const hairMat = mat(pal.hair, { roughness: 0.45 });
-    const hairCap = new THREE.Mesh(
-      new THREE.SphereGeometry(0.398, 18, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
-      hairMat
-    );
-    hairCap.position.y = 0.04;
-    hairCap.rotation.x = -0.22;
-    hairCap.castShadow = true;
-    headGrp.add(hairCap);
-
-    // Back hair cover (kept behind head so it never covers the face)
-    const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.365, 16, 14), hairMat);
-    hairBack.position.set(0, 0.02, -0.11);
-    headGrp.add(hairBack);
-
-    // Front bangs tufts (framed neatly on forehead above eyes)
-    for (let i = -2; i <= 2; i++) {
-      const bang = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.18, 6), hairMat);
-      bang.position.set(i * 0.11, 0.22, 0.32 - Math.abs(i) * 0.035);
-      bang.rotation.x = Math.PI + 0.18;
-      bang.rotation.z = i * -0.12;
-      headGrp.add(bang);
-    }
-
-    // Female 3D Twin-Tails + Ribbons!
-    if (isFemale) {
-      [-1, 1].forEach((side) => {
-        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.54, 10), hairMat);
-        tail.position.set(side * 0.42, -0.04, -0.06);
-        tail.rotation.z = side * 0.32;
-        tail.rotation.x = Math.PI;
-        tail.castShadow = true;
-        headGrp.add(tail);
-
-        const ribbon = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), mat(pal.cloak));
-        ribbon.position.set(side * 0.38, 0.18, -0.03);
-        headGrp.add(ribbon);
-      });
-    }
-
-    // Pointed 3D Elf Ears
-    if (pal.elf) {
-      [-1, 1].forEach((side) => {
-        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.22, 6), mat(pal.skin));
-        ear.position.set(side * 0.41, -0.02, 0.02);
-        ear.rotation.z = -side * (Math.PI / 2.2);
-        headGrp.add(ear);
-      });
-    }
-
-    // Demon Horns for Boss NPC
-    if (pal.horns) {
-      [-1, 1].forEach((side) => {
-        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.32, 8), mat(0xff0054, { emissive: 0x80002a, emissiveIntensity: 0.4 }));
-        horn.position.set(side * 0.24, 0.36, 0.05);
-        horn.rotation.z = -side * 0.45;
-        headGrp.add(horn);
-      });
-    }
-
-    bodyGrp.add(headGrp);
-
-    // Optional floating 3D nameplate
+    // Floating 3D MMORPG Nameplate
     if (labelText) {
       const label = makeLabelSprite(labelText, isHero ? '#ffe699' : (style === 'boss' ? '#ff758f' : '#e6f2ff'));
-      label.position.set(0, 1.85, 0);
+      label.position.set(0, baseSize + 0.2, 0);
       root.add(label);
     }
 
-    root.userData = { bodyGrp, headGrp, leftArm, rightArm, leftLeg, rightLeg, cape, targetRotY: 0 };
+    root.userData = {
+      isSpriteRig: true,
+      bodyGrp,
+      sprite: sp,
+      baseSize,
+      questGem,
+      facingSign: 1
+    };
     return root;
   }
 
-  function animateChibi(chibi, walking, time) {
+  function animateChibi(chibi, walking, time, dir = null) {
     if (!chibi || !chibi.userData) return;
     const u = chibi.userData;
-    if (walking) {
-      const s = Math.sin(time * 0.28);
-      u.leftLeg.rotation.x = s * 0.65;
-      u.rightLeg.rotation.x = -s * 0.65;
-      u.leftArm.rotation.x = -s * 0.55;
-      u.rightArm.rotation.x = s * 0.55;
-      u.bodyGrp.position.y = Math.abs(s) * 0.08;
-      u.cape.rotation.x = 0.25 + Math.abs(s) * 0.18;
-    } else {
-      const breath = Math.sin(time * 0.07);
-      u.leftLeg.rotation.x *= 0.8;
-      u.rightLeg.rotation.x *= 0.8;
-      u.leftArm.rotation.x = breath * 0.06;
-      u.rightArm.rotation.x = -breath * 0.06;
-      u.bodyGrp.position.y = breath * 0.025;
-      u.headGrp.rotation.z = Math.sin(time * 0.04) * 0.04;
+    if (u.isSpriteRig) {
+      if (dir === 'right') u.facingSign = -1;
+      else if (dir === 'left') u.facingSign = 1;
+
+      if (u.questGem) {
+        u.questGem.rotation.y += 0.05;
+        u.questGem.position.y = u.baseSize + 0.55 + Math.sin(time * 0.1) * 0.08;
+      }
+
+      if (walking) {
+        const s = Math.sin(time * 0.34);
+        u.bodyGrp.position.y = Math.abs(s) * 0.14;
+        u.sprite.material.rotation = s * 0.09;
+        u.sprite.scale.set(u.facingSign * u.baseSize * (1 + Math.abs(s) * 0.03), u.baseSize * (1 - Math.abs(s) * 0.03), 1);
+      } else {
+        const breath = Math.sin(time * 0.075);
+        u.bodyGrp.position.y = 0;
+        u.sprite.material.rotation *= 0.8;
+        u.sprite.scale.set(u.facingSign * u.baseSize, u.baseSize * (1 + breath * 0.022), 1);
+      }
+      return;
     }
   }
 
@@ -1023,14 +843,9 @@ window.RPG.Renderer3D = (function () {
       c3d.userData.lidPivot.rotation.x += (target - c3d.userData.lidPivot.rotation.x) * 0.2;
     });
 
-    // Update Hero 3D transform & smooth rotation
+    // Update Hero 3D transform & directional sprite flip
     worldHero.position.set(pxTile, 0, pyTile);
-    const targetA = dirToAngle(state.dir);
-    let diff = targetA - worldHero.rotation.y;
-    while (diff > Math.PI) diff -= Math.PI * 2;
-    while (diff < -Math.PI) diff += Math.PI * 2;
-    worldHero.rotation.y += diff * 0.28;
-    animateChibi(worldHero, walking, tick);
+    animateChibi(worldHero, walking, tick, state.dir);
 
     heroPointLight.position.set(pxTile, 2.2, pyTile);
 
@@ -1302,7 +1117,7 @@ window.RPG.Renderer3D = (function () {
     if (battleLunge > 0) battleLunge--;
     const hShake = bState.heroShake > 0 ? Math.sin(tick * 2.1) * 0.16 : 0;
     battleHero.position.set(-2.05 + lungeOffset + hShake, 0, 0.9 - lungeOffset * 0.45);
-    animateChibi(battleHero, battleLunge > 0, tick);
+    animateChibi(battleHero, battleLunge > 0, tick, 'right');
 
     // Shield visibility
     if (battleShieldMesh) {
