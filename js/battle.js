@@ -270,7 +270,7 @@ window.RPG.Battle = (function () {
     state.enemyShake = 16;
     state.enemyFlash = 10;
     state.slashEffect = 14;
-    if (R3D && R3D.isReady()) R3D.triggerBattleBurst(true, crit ? 0xffd166 : 0xffffff);
+    if (R3D && R3D.isReady()) R3D.triggerBattleBurst(true, crit ? 0xffd166 : 0xffffff, 'slash');
     spawnParticles(336, 175, crit ? '#ffd166' : '#ffffff', crit ? 22 : 12);
     spawnFloater(crit ? `CRIT -${dmg}!` : `-${dmg}`, 336, 130, crit ? '#ffd166' : '#ff6b78');
     Audio.sfx(crit ? 'crit' : 'hit');
@@ -326,7 +326,7 @@ window.RPG.Battle = (function () {
     state.enemyShake = 20;
     state.enemyFlash = 14;
     state.magicEffect = { color: spell.color, timer: 20 };
-    if (R3D && R3D.isReady()) R3D.triggerBattleBurst(true, parseInt(spell.color.replace('#', ''), 16) || 0xffd166);
+    if (R3D && R3D.isReady()) R3D.triggerBattleBurst(true, parseInt(spell.color.replace('#', ''), 16) || 0xffd166, 'magic');
     spawnParticles(336, 175, spell.color, 26);
     spawnFloater(`-${dmg}`, 336, 128, spell.color);
     Audio.sfx('magic');
@@ -353,7 +353,7 @@ window.RPG.Battle = (function () {
       state.enemyShake = 18;
       state.enemyFlash = 12;
       state.magicEffect = { color: '#ff6d00', timer: 18 };
-      if (R3D && R3D.isReady()) R3D.triggerBattleBurst(true, 0xff6d00);
+      if (R3D && R3D.isReady()) R3D.triggerBattleBurst(true, 0xff6d00, 'magic');
       spawnParticles(336, 175, '#ff6d00', 24);
       spawnFloater(`-${dmg}`, 336, 130, '#ff9f1c');
       Audio.sfx('crit');

@@ -573,6 +573,12 @@ window.RPG.Game = (function () {
       openDialog([sign.text]);
       return;
     }
+
+    // 5. Nothing to talk to -> perform a snappy 3D sword slash!
+    if (R3D && R3D.isReady() && R3D.triggerWorldSlash) {
+      Audio.sfx('hit');
+      R3D.triggerWorldSlash();
+    }
   }
 
   function handleNPC(npc) {
