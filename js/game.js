@@ -93,6 +93,7 @@ window.RPG.Game = (function () {
     hudGold: document.getElementById('hud-gold'),
     hudExp: document.getElementById('hud-exp'),
     hudQuestText: document.getElementById('hud-quest-text'),
+    minimapCanvas: document.getElementById('minimap-canvas'),
     zoneBanner: document.getElementById('zone-banner'),
     zoneBannerName: document.getElementById('zone-banner-name'),
     zoneBannerSub: document.getElementById('zone-banner-sub'),
@@ -1257,8 +1258,61 @@ window.RPG.Game = (function () {
   }
 
   // ---------- RENDER EXPLORATION WORLD ----------
+  function renderMinimap() {
+    if (!els.minimapCanvas || !currentMap || !state) return;
+    const mctx = els.minimapCanvas.getContext('2d');
+    const W = els.minimapCanvas.width;
+    const H = els.minimapCanvas.height;
+    mctx.clearRect(0, 0, W, H);
+
+    const rows = currentMap.layout;
+    const mapH = rows.length;
+    const mapW = rows[0].length;
+    const cw = W / mapW;
+    const ch = H / mapH;
+
+    for (let y = 0; y < mapH; y++) {
+      for (let x = 0; x < mapW; x++) {
+        const c = rows[y][x];
+        if (c === 'p' || c === 'r' || c === '=') mctx.fillStyle = '#c4b49c';
+        else if (c === '~') mctx.fillStyle = '#2ea3e0';
+        else if (c === 'L') mctx.fillStyle = '#ff5714';
+        else if (c === 'T' || c === '#' || c === 'W') mctx.fillStyle = '#1b3024';
+        else if (c === 'R' || c === 'B' || c === 'H' || c === 'D') mctx.fillStyle = '#a84444';
+        else if (c === 'P' || c === '>') mctx.fillStyle = '#9d4edd';
+        else mctx.fillStyle = currentMap.id === 'gua_kristal' || currentMap.id === 'kastil_kegelapan' ? '#363352' : '#4a8f42';
+        mctx.fillRect(x * cw, y * ch, Math.ceil(cw), Math.ceil(ch));
+      }
+    }
+
+    // Chests (gold dots)
+    (currentMap.chests || []).forEach((chest) => {
+      if (state.openedChests[chest.id]) return;
+      mctx.fillStyle = '#ffd166';
+      mctx.fillRect(chest.x * cw, chest.y * ch, Math.max(3, cw), Math.max(3, ch));
+    });
+
+    // NPCs (cyan / red for bosses)
+    getActiveNPCs().forEach((npc) => {
+      mctx.fillStyle = npc.type === 'boss' ? '#ff2a55' : '#80ffdb';
+      mctx.beginPath();
+      mctx.arc((npc.x + 0.5) * cw, (npc.y + 0.5) * ch, npc.type === 'boss' ? 3.5 : 2.5, 0, Math.PI * 2);
+      mctx.fill();
+    });
+
+    // Player (bright white-gold pulsing dot)
+    mctx.fillStyle = '#ffffff';
+    mctx.beginPath();
+    mctx.arc((state.x + 0.5) * cw, (state.y + 0.5) * ch, 3.5, 0, Math.PI * 2);
+    mctx.fill();
+    mctx.strokeStyle = '#ffd166';
+    mctx.lineWidth = 1.5;
+    mctx.stroke();
+  }
+
   function renderWorld() {
     if (!currentMap || !state) return;
+    renderMinimap();
 
     if (R3D && R3D.isReady()) {
       const tx = move.active ? move.fromX + (move.toX - move.fromX) * move.progress : state.x;

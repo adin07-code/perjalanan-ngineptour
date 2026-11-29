@@ -38,9 +38,13 @@ window.RPG.Renderer3D = (function () {
   let battleHero = null;
   let battleEnemy = null;
   let battleShieldMesh = null;
+  let battleDangerAoe = null;
+  let battleRuneCircle = null;
   let battleParticles = [];
   let battleProjectiles = [];
+  let battleVfx = [];
   let battleSlashArc = null;
+  let battleCamShake = 0;
   let battleAnim = { type: 'idle', timer: 0, duration: 1 };
 
   let tick = 0;
@@ -1340,9 +1344,10 @@ window.RPG.Renderer3D = (function () {
       else if (o.type === 'flicker') o.mesh.scale.setScalar(0.92 + Math.sin(tick * 0.35) * 0.12);
     });
 
-    const goalPos = new THREE.Vector3(pxTile, 6.2, pyTile + 6.4);
-    const goalLook = new THREE.Vector3(pxTile, 0.75, pyTile - 0.3);
-    camPos.lerp(goalPos, 0.15);
+    // More dramatic, lower MMORPG 3D over-the-shoulder follow camera!
+    const goalPos = new THREE.Vector3(pxTile, 4.7, pyTile + 6.3);
+    const goalLook = new THREE.Vector3(pxTile, 0.95, pyTile - 0.6);
+    camPos.lerp(goalPos, 0.14);
     camLook.lerp(goalLook, 0.18);
     camera.position.copy(camPos);
     camera.lookAt(camLook);
@@ -1482,135 +1487,244 @@ window.RPG.Renderer3D = (function () {
     renderer.render(scene, camera);
   }
 
-  // ---------- 3D BATTLE ARENA WITH DASH, SWORD SLASH & FLYING SPELLS ----------
+  // ---------- 3D BATTLE ARENA WITH EPIC MMORPG SKILL VFX ----------
   function setupBattleScene(bgType, hero, enemyId) {
     currentMode = 'battle';
     clearGroup(activeGroup);
     battleParticles = [];
     battleProjectiles = [];
+    battleVfx = [];
     battleSlashArc = null;
+    battleCamShake = 0;
     battleAnim = { type: 'idle', timer: 0, duration: 1 };
 
+    const isBoss = enemyId === 'malakor' || enemyId === 'crystal_guardian';
+
     if (bgType === 'cave') {
-      scene.background = new THREE.Color(0x161736);
-      scene.fog = new THREE.Fog(0x161736, 10, 28);
+      scene.background = new THREE.Color(0x13142e);
+      scene.fog = new THREE.Fog(0x13142e, 10, 30);
       hemiLight.color.setHex(0x80ffdb);
       hemiLight.groundColor.setHex(0x28264a);
-      sunLight.intensity = 0.7;
+      sunLight.intensity = 0.78;
     } else if (bgType === 'castle') {
-      scene.background = new THREE.Color(0x240924);
-      scene.fog = new THREE.Fog(0x240924, 10, 28);
-      hemiLight.color.setHex(0xff8c69);
-      hemiLight.groundColor.setHex(0x2b1d36);
-      sunLight.intensity = 0.72;
+      scene.background = new THREE.Color(0x1c0b17);
+      scene.fog = new THREE.Fog(0x24121b, 10, 32);
+      hemiLight.color.setHex(0xffb57a);
+      hemiLight.groundColor.setHex(0x291a26);
+      sunLight.intensity = 0.85;
     } else {
-      scene.background = new THREE.Color(0x52b2f0);
-      scene.fog = new THREE.Fog(0x9ce2ff, 14, 34);
+      scene.background = new THREE.Color(0x4aa8eb);
+      scene.fog = new THREE.Fog(0x95dbff, 14, 38);
       hemiLight.color.setHex(0xe0f5ff);
       hemiLight.groundColor.setHex(0x3a6e34);
-      sunLight.intensity = 0.95;
+      sunLight.intensity = 0.96;
     }
 
     const gKind = bgType === 'cave' ? 'cave' : bgType === 'castle' ? 'castle' : 'grass';
     const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(18, 28),
-      mat(0xffffff, { map: getWorldTexture(gKind), roughness: 0.92 })
+      new THREE.CircleGeometry(20, 36),
+      mat(0xffffff, { map: getWorldTexture(gKind), roughness: 0.9 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     activeGroup.add(ground);
 
-    if (bgType === 'forest') {
-      [[-5.5, -4], [-2.5, -5.5], [2.5, -5.5], [5.8, -4]].forEach(([tx, tz]) => {
-        const t = createLunaTree3D(1.35);
+    // Dramatic jagged arena rock ring / cliffs (like Primordius Dungeon!)
+    if (bgType === 'castle' || bgType === 'cave') {
+      const cliffCol = bgType === 'castle' ? 0x3b2d30 : 0x292b4a;
+      for (let i = 0; i < 18; i++) {
+        const ang = (i / 18) * Math.PI * 2;
+        const r = 10.5 + (i % 3) * 1.1;
+        const h = 3.2 + (i % 4) * 1.4;
+        const spire = new THREE.Mesh(new THREE.ConeGeometry(1.15 + (i % 2) * 0.4, h, 6), mat(cliffCol, { roughness: 0.92 }));
+        spire.position.set(Math.cos(ang) * r, h * 0.45, Math.sin(ang) * r);
+        spire.rotation.y = i;
+        activeGroup.add(spire);
+      }
+    } else {
+      [[-6.5, -5], [-3.2, -7.2], [3.2, -7.2], [6.5, -5], [-8.5, -1.5], [8.5, -1.5]].forEach(([tx, tz]) => {
+        const t = createLunaTree3D(1.55);
         t.position.set(tx, 0, tz);
         activeGroup.add(t);
       });
-    } else if (bgType === 'cave') {
-      for (let i = -3; i <= 3; i++) {
-        const c = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.65, 0),
-          mat(0x80ffdb, { emissive: 0x00b4d8, emissiveIntensity: 0.75, roughness: 0.15 })
-        );
-        c.scale.set(0.8, 2.2, 0.8);
-        c.position.set(i * 2.3, 1.2, -5.2);
-        activeGroup.add(c);
-      }
-    } else {
-      for (let i = -2; i <= 2; i++) {
-        const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 5, 10), mat(0x282138));
-        pil.position.set(i * 2.8, 2.5, -5.2);
-        activeGroup.add(pil);
-      }
     }
 
-    // 3D Chibi Hero (left foreground facing monster)
+    // Glowing Red Boss AoE Telegraph Ring on ground (expands when boss charges!)
+    battleDangerAoe = new THREE.Mesh(
+      new THREE.CircleGeometry(2.6, 32),
+      new THREE.MeshBasicMaterial({ color: 0xe61c2e, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false })
+    );
+    battleDangerAoe.rotation.x = -Math.PI / 2;
+    battleDangerAoe.position.set(-1.6, 0.04, 1.3);
+    battleDangerAoe.visible = false;
+    activeGroup.add(battleDangerAoe);
+
+    // Glowing Arcane Rune Ring under Hero/Enemy during big skills
+    battleRuneCircle = new THREE.Mesh(
+      new THREE.RingGeometry(1.5, 1.95, 32),
+      new THREE.MeshBasicMaterial({ color: 0x9d4edd, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false })
+    );
+    battleRuneCircle.rotation.x = -Math.PI / 2;
+    battleRuneCircle.position.set(1.6, 0.05, -0.7);
+    activeGroup.add(battleRuneCircle);
+
+    // 3D Chibi Hero (foreground left-center over-the-shoulder angle!)
     battleHero = createChibi3D('hero', hero.heroClass || 'knight', hero.gender || 'male');
-    battleHero.position.set(-2.1, 0, 0.85);
-    battleHero.rotation.y = 1.22;
+    battleHero.position.set(-1.65, 0, 1.35);
+    battleHero.rotation.y = 2.45;
     activeGroup.add(battleHero);
 
     // 3D Shield Energy Dome
     battleShieldMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(1.15, 18, 16),
-      mat(0x4cc9f0, { emissive: 0x00b4d8, emissiveIntensity: 0.6, transparent: true, opacity: 0.25 })
+      new THREE.SphereGeometry(1.12, 18, 16),
+      mat(0x4cc9f0, { emissive: 0x00b4d8, emissiveIntensity: 0.65, transparent: true, opacity: 0.28 })
     );
-    battleShieldMesh.position.set(-2.1, 0.85, 0.85);
+    battleShieldMesh.position.set(-1.65, 0.85, 1.35);
     battleShieldMesh.visible = false;
     activeGroup.add(battleShieldMesh);
 
-    // 3D Monster (right side facing hero)
+    // 3D Enemy / Towering Boss!
     battleEnemy = createEnemy3D(enemyId);
-    battleEnemy.position.set(1.85, 0, -0.45);
-    battleEnemy.rotation.y = -0.8;
+    battleEnemy.position.set(1.55, 0, -0.85);
+    battleEnemy.rotation.y = -0.65;
+    if (isBoss) battleEnemy.scale.setScalar(1.55);
+    else battleEnemy.scale.setScalar(1.15);
     activeGroup.add(battleEnemy);
+  }
+
+  // Spawn dramatic ground crystal/fire spikes erupting out of the arena floor!
+  function spawnGroundSpikes(centerX, centerZ, colorHex, count = 12) {
+    const sMat = mat(colorHex, { emissive: colorHex, emissiveIntensity: 0.65, roughness: 0.3 });
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+      const rad = 0.5 + Math.random() * 2.1;
+      const h = 1.2 + Math.random() * 1.4;
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.28 + Math.random() * 0.14, h, 5), sMat);
+      spike.position.set(centerX + Math.cos(ang) * rad, -h * 0.5, centerZ + Math.sin(ang) * rad);
+      spike.rotation.z = (Math.random() - 0.5) * 0.4;
+      spike.rotation.x = (Math.random() - 0.5) * 0.4;
+      activeGroup.add(spike);
+      battleVfx.push({
+        type: 'spike',
+        mesh: spike,
+        targetY: h * 0.42,
+        life: 34,
+        maxLife: 34
+      });
+    }
+  }
+
+  // Spawn towering spinning 3D Tornado / Vortex column (like Echoes of Creation 00:06!)
+  function spawnVortexPillar(cx, cz, colorHex) {
+    const grp = new THREE.Group();
+    grp.position.set(cx, 0, cz);
+    const vMat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.62,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    for (let i = 0; i < 4; i++) {
+      const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.95 + i * 0.35, 0.32 + i * 0.12, 3.8, 14, 1, true), vMat);
+      cone.position.y = 1.9;
+      cone.rotation.y = i * 0.8;
+      grp.add(cone);
+    }
+    activeGroup.add(grp);
+    battleVfx.push({ type: 'vortex', mesh: grp, life: 36, maxLife: 36 });
+  }
+
+  // Spawn vertical radiant Light Pillar (for Jump-Slam / Heal!)
+  function spawnLightPillar(cx, cz, colorHex) {
+    const cyl = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.0, 1.15, 5.2, 18, 1, true),
+      new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })
+    );
+    cyl.position.set(cx, 2.6, cz);
+    activeGroup.add(cyl);
+    battleVfx.push({ type: 'pillar', mesh: cyl, life: 28, maxLife: 28 });
   }
 
   function triggerBattleBurst(onEnemy, colorHex, actionKind = 'slash') {
     if (!ready || currentMode !== 'battle') return;
+    battleCamShake = actionKind === 'meteor' || actionKind === 'boss_ult' ? 20 : 12;
+
     if (onEnemy) {
-      if (actionKind === 'magic') {
-        battleAnim = { type: 'cast', timer: 22, duration: 22 };
-        // Launch real 3D flying spell orb from hero to enemy!
+      if (actionKind === 'fireball' || actionKind === 'jumpslam') {
+        // Epic Jump-Slam + Vertical Light Pillar + Erupting Fire Spikes!
+        battleAnim = { type: 'jumpslam', timer: 30, duration: 30 };
+        spawnLightPillar(-1.65, 1.35, 0xe0f7ff);
+        spawnGroundSpikes(1.55, -0.85, 0xff6d00, 12);
+        battleRuneCircle.material.color.setHex(0xff6d00);
+        battleRuneCircle.material.opacity = 0.85;
+      } else if (actionKind === 'thunder' || actionKind === 'vortex') {
+        // Towering 3D Spinning Vortex Tornado + Violet Arcane Ground Rune!
+        battleAnim = { type: 'cast', timer: 32, duration: 32 };
+        spawnVortexPillar(1.55, -0.85, colorHex || 0x80ffdb);
+        battleRuneCircle.material.color.setHex(0x9d4edd);
+        battleRuneCircle.material.opacity = 0.9;
+      } else if (actionKind === 'meteor') {
+        // Giant Meteor + Massive Golden Crystal Spike Eruption!
+        battleAnim = { type: 'cast', timer: 34, duration: 34 };
+        spawnGroundSpikes(1.55, -0.85, 0xffbe0b, 16);
+        spawnLightPillar(1.55, -0.85, 0xc77dff);
         const orb = new THREE.Mesh(
-          new THREE.SphereGeometry(0.28, 12, 12),
+          new THREE.SphereGeometry(0.55, 14, 14),
+          mat(0xff6d00, { emissive: 0xffbe0b, emissiveIntensity: 1.4 })
+        );
+        orb.position.set(1.55, 5.5, -0.85);
+        activeGroup.add(orb);
+        battleVfx.push({ type: 'meteor', mesh: orb, life: 20, maxLife: 20 });
+      } else if (actionKind === 'magic') {
+        battleAnim = { type: 'cast', timer: 24, duration: 24 };
+        const orb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.3, 12, 12),
           mat(colorHex || 0xff6d00, { emissive: colorHex || 0xff6d00, emissiveIntensity: 1.2 })
         );
-        orb.position.set(-1.6, 1.15, 0.6);
+        orb.position.set(-1.3, 1.15, 0.95);
         activeGroup.add(orb);
         battleProjectiles.push({ mesh: orb, progress: 0, color: colorHex || 0xff6d00 });
       } else {
+        // Fast 3D Dash + Multi-Crescent Slash Arc!
         battleAnim = { type: 'slash', timer: 24, duration: 24 };
-        // 3D glowing sword slash arc!
         if (battleSlashArc) activeGroup.remove(battleSlashArc);
         battleSlashArc = new THREE.Mesh(
-          new THREE.RingGeometry(0.6, 1.15, 20, 1, -0.6, 2.2),
-          new THREE.MeshBasicMaterial({ color: colorHex || 0xffd166, transparent: true, opacity: 0.92, side: THREE.DoubleSide })
+          new THREE.RingGeometry(0.75, 1.55, 22, 1, -0.8, 2.6),
+          new THREE.MeshBasicMaterial({ color: colorHex || 0xe8f6ff, transparent: true, opacity: 0.95, side: THREE.DoubleSide })
         );
-        battleSlashArc.position.set(1.3, 1.05, -0.2);
-        battleSlashArc.rotation.set(0.3, -0.5, 0.4);
+        battleSlashArc.position.set(1.1, 1.15, -0.45);
+        battleSlashArc.rotation.set(0.35, -0.4, 0.2);
         activeGroup.add(battleSlashArc);
+      }
+    } else {
+      // Enemy hitting Hero!
+      if (actionKind === 'boss_ult') {
+        spawnGroundSpikes(-1.65, 1.35, 0xffbe0b, 14);
+        spawnLightPillar(-1.65, 1.35, 0xff2a55);
+      } else if (actionKind === 'heal') {
+        spawnLightPillar(-1.65, 1.35, 0x54f09d);
       }
     }
 
     spawn3DParticles(
-      onEnemy ? new THREE.Vector3(1.85, 1.0, -0.45) : new THREE.Vector3(-2.1, 0.9, 0.85),
+      onEnemy ? new THREE.Vector3(1.55, 1.1, -0.85) : new THREE.Vector3(-1.65, 0.95, 1.35),
       colorHex || 0xffd166
     );
   }
 
   function spawn3DParticles(origin, colorHex) {
     const pMat = mat(colorHex, { emissive: colorHex, emissiveIntensity: 0.95 });
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 18; i++) {
       const m = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 6), pMat);
       m.position.copy(origin);
-      const ang = (Math.PI * 2 * i) / 16 + Math.random() * 0.3;
-      const spd = 0.08 + Math.random() * 0.12;
+      const ang = (Math.PI * 2 * i) / 18 + Math.random() * 0.3;
+      const spd = 0.09 + Math.random() * 0.14;
       activeGroup.add(m);
       battleParticles.push({
         mesh: m,
         vx: Math.cos(ang) * spd,
-        vy: 0.06 + Math.random() * 0.12,
+        vy: 0.08 + Math.random() * 0.15,
         vz: Math.sin(ang) * spd,
         life: 24
       });
@@ -1624,12 +1738,16 @@ window.RPG.Renderer3D = (function () {
       setupBattleScene(bState.bgType, bState.hero, bState.enemy.id);
     }
 
-    // Hero 3D dash + sword swing / magic cast animation
+    // Hero 3D dash / jump-slam / sword swing / cast animation
     let dash = 0;
+    let jumpY = 0;
     if (battleAnim.timer > 0) {
       const p = 1 - battleAnim.timer / battleAnim.duration;
       if (battleAnim.type === 'slash') {
-        dash = Math.sin(p * Math.PI) * 2.45;
+        dash = Math.sin(p * Math.PI) * 2.35;
+      } else if (battleAnim.type === 'jumpslam') {
+        dash = Math.sin(p * Math.PI) * 2.1;
+        jumpY = Math.sin(p * Math.PI) * 2.25;
       }
       battleAnim.timer--;
       if (battleAnim.timer <= 0) {
@@ -1642,12 +1760,30 @@ window.RPG.Renderer3D = (function () {
     }
 
     const hShake = bState.heroShake > 0 ? Math.sin(tick * 2.1) * 0.16 : 0;
-    battleHero.position.set(-2.1 + dash + hShake, 0, 0.85 - dash * 0.35);
-    animateChibi(battleHero, dash > 0.25 && battleAnim.type !== 'slash', tick, battleAnim.timer > 0 ? battleAnim : null);
+    battleHero.position.set(-1.65 + dash * 0.9 + hShake, jumpY, 1.35 - dash * 0.65);
+    const animObj = battleAnim.timer > 0
+      ? { type: battleAnim.type === 'jumpslam' ? 'slash' : battleAnim.type, timer: battleAnim.timer, duration: battleAnim.duration }
+      : null;
+    animateChibi(battleHero, dash > 0.25 && !animObj, tick, animObj);
 
     if (battleSlashArc) {
-      battleSlashArc.rotation.z += 0.22;
+      battleSlashArc.rotation.z += 0.28;
       battleSlashArc.material.opacity = Math.max(0, battleAnim.timer / battleAnim.duration);
+    }
+
+    // Boss red AoE telegraph ring on floor when charging!
+    if (battleDangerAoe) {
+      battleDangerAoe.visible = !!bState.enemy.charging;
+      if (battleDangerAoe.visible) {
+        const pulse = 0.85 + Math.sin(tick * 0.22) * 0.15;
+        battleDangerAoe.scale.setScalar(pulse);
+        battleDangerAoe.material.opacity = 0.38 + Math.sin(tick * 0.22) * 0.16;
+      }
+    }
+
+    if (battleRuneCircle && battleRuneCircle.material.opacity > 0) {
+      battleRuneCircle.rotation.z += 0.05;
+      battleRuneCircle.material.opacity = Math.max(0, battleRuneCircle.material.opacity - 0.02);
     }
 
     if (battleShieldMesh) {
@@ -1656,12 +1792,42 @@ window.RPG.Renderer3D = (function () {
       battleShieldMesh.rotation.y += 0.04;
     }
 
+    // Update dramatic 3D skill VFX (spikes, vortex, light pillars, meteors)
+    for (let i = battleVfx.length - 1; i >= 0; i--) {
+      const fx = battleVfx[i];
+      fx.life--;
+      const p = 1 - fx.life / fx.maxLife;
+      if (fx.type === 'spike') {
+        if (p < 0.25) {
+          fx.mesh.position.y += (fx.targetY - fx.mesh.position.y) * 0.45;
+        } else if (p > 0.72) {
+          fx.mesh.position.y -= 0.12;
+        }
+      } else if (fx.type === 'vortex') {
+        fx.mesh.rotation.y += 0.28;
+        const sc = p < 0.2 ? p * 5 : (1 - (p - 0.2) * 0.4);
+        fx.mesh.scale.set(sc, 1, sc);
+        fx.mesh.children.forEach((ch) => { ch.material.opacity = Math.max(0, 0.65 * (1 - p)); });
+      } else if (fx.type === 'pillar') {
+        fx.mesh.rotation.y += 0.12;
+        fx.mesh.scale.set(1 + p * 0.35, 1, 1 + p * 0.35);
+        fx.mesh.material.opacity = Math.max(0, 0.58 * (1 - p));
+      } else if (fx.type === 'meteor') {
+        fx.mesh.position.y = 5.5 * (1 - p) + 0.5;
+        fx.mesh.scale.setScalar(1 + p * 0.9);
+      }
+      if (fx.life <= 0) {
+        activeGroup.remove(fx.mesh);
+        battleVfx.splice(i, 1);
+      }
+    }
+
     // Flying 3D spell projectiles
     for (let i = battleProjectiles.length - 1; i >= 0; i--) {
       const pr = battleProjectiles[i];
       pr.progress += 0.085;
       const t = Math.min(1, pr.progress);
-      pr.mesh.position.set(-1.6 + 3.45 * t, 1.15 + Math.sin(t * Math.PI) * 0.75, 0.6 - 1.05 * t);
+      pr.mesh.position.set(-1.3 + 2.85 * t, 1.15 + Math.sin(t * Math.PI) * 0.75, 0.95 - 1.8 * t);
       pr.mesh.scale.setScalar(1 + Math.sin(t * Math.PI) * 0.6);
       if (pr.progress >= 1) {
         spawn3DParticles(pr.mesh.position.clone(), pr.color);
@@ -1670,15 +1836,15 @@ window.RPG.Renderer3D = (function () {
       }
     }
 
-    // Enemy 3D animations & hit recoil
+    // Enemy 3D animations & recoil
     if (battleEnemy) {
       const alive = bState.enemy.hp > 0 || bState.enemyShake > 0;
       battleEnemy.visible = alive;
       if (alive) {
-        const recoil = bState.enemyShake > 0 ? (bState.enemyShake / 20) * 0.45 : 0;
+        const recoil = bState.enemyShake > 0 ? (bState.enemyShake / 20) * 0.5 : 0;
         const eShake = bState.enemyShake > 0 ? Math.sin(tick * 2.4) * 0.2 : 0;
         const bob = Math.sin(tick * 0.08) * 0.1;
-        battleEnemy.position.set(1.85 + recoil + eShake, bob, -0.45 - recoil * 0.3);
+        battleEnemy.position.set(1.55 + recoil + eShake, bob, -0.85 - recoil * 0.3);
 
         const u = battleEnemy.userData || {};
         if (u.squashBody) u.squashBody.scale.y = 0.84 + Math.sin(tick * 0.12) * 0.08;
@@ -1711,8 +1877,13 @@ window.RPG.Renderer3D = (function () {
       }
     }
 
-    camera.position.set(Math.sin(tick * 0.01) * 0.45, 2.6, 6.2);
-    camera.lookAt(0, 0.95, 0);
+    // Dynamic over-the-shoulder MMORPG Battle Camera + Impact Screen Shake!
+    const shakeX = battleCamShake > 0 ? (Math.random() - 0.5) * 0.28 : 0;
+    const shakeY = battleCamShake > 0 ? (Math.random() - 0.5) * 0.22 : 0;
+    if (battleCamShake > 0) battleCamShake--;
+
+    camera.position.set(-2.35 + Math.sin(tick * 0.01) * 0.4 + shakeX, 2.35 + shakeY, 5.55);
+    camera.lookAt(0.45, 1.15, -0.35);
     renderer.render(scene, camera);
   }
 

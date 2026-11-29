@@ -296,6 +296,7 @@ window.RPG.Battle = (function () {
       state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + amt);
       const gained = state.hero.hp - before;
       Audio.sfx('heal');
+      if (R3D && R3D.isReady()) R3D.triggerBattleBurst(false, 0x54f09d, 'heal');
       spawnParticles(140, 260, '#54f09d', 16);
       spawnFloater(`+${gained} HP`, 140, 225, '#54f09d');
       setMessage(`${state.hero.name} merapal ${spell.name}! Memulihkan ${gained} HP!`);
@@ -326,7 +327,8 @@ window.RPG.Battle = (function () {
     state.enemyShake = 20;
     state.enemyFlash = 14;
     state.magicEffect = { color: spell.color, timer: 20 };
-    if (R3D && R3D.isReady()) R3D.triggerBattleBurst(true, parseInt(spell.color.replace('#', ''), 16) || 0xffd166, 'magic');
+    const vfxKind = ['fireball', 'thunder', 'meteor'].includes(spell.id) ? spell.id : 'magic';
+    if (R3D && R3D.isReady()) R3D.triggerBattleBurst(true, parseInt(spell.color.replace('#', ''), 16) || 0xffd166, vfxKind);
     spawnParticles(336, 175, spell.color, 26);
     spawnFloater(`-${dmg}`, 336, 128, spell.color);
     Audio.sfx('magic');
@@ -447,8 +449,10 @@ window.RPG.Battle = (function () {
 
     let mult = 1;
     let attackName = null;
+    let wasCharged = false;
     if (enemy.charging) {
       enemy.charging = false;
+      wasCharged = true;
       mult = 2.05;
       attackName = enemy.chargeSkill;
     } else if (Math.random() < enemy.skillChance) {
@@ -463,7 +467,7 @@ window.RPG.Battle = (function () {
     hero.hp = Math.max(0, hero.hp - dmg);
     state.heroShake = 14;
     Audio.sfx('hurt');
-    if (R3D && R3D.isReady()) R3D.triggerBattleBurst(false, 0xff4d6d);
+    if (R3D && R3D.isReady()) R3D.triggerBattleBurst(false, wasCharged ? 0xffbe0b : 0xff4d6d, wasCharged ? 'boss_ult' : 'slash');
     if (navigator.vibrate) navigator.vibrate(30);
     spawnParticles(140, 260, '#ff4d6d', 14);
     spawnFloater(`-${dmg}`, 140, 225, '#ff5964');

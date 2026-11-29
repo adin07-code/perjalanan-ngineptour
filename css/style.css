@@ -336,14 +336,37 @@ body {
   padding-top: 2px;
 }
 
+.hud-right-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
 .hud-quest {
   background: rgba(11, 18, 46, 0.86);
   border: 2px solid var(--rpg-gold);
-  border-radius: 5px;
+  border-radius: 8px;
   padding: 6px 10px;
   max-width: 230px;
   text-align: right;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+}
+
+.minimap-ring {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  border: 2.5px solid #ffd166;
+  background: rgba(10, 15, 32, 0.88);
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65), inset 0 0 8px rgba(0, 0, 0, 0.6);
+}
+
+#minimap-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .quest-label {
@@ -570,8 +593,11 @@ body {
 
 #battle-top-bar {
   align-self: center;
-  width: 310px;
-  padding: 8px 12px;
+  width: 340px;
+  padding: 7px 14px;
+  background: linear-gradient(180deg, rgba(24, 18, 34, 0.92), rgba(12, 10, 22, 0.95));
+  border: 2px solid #f4c44e;
+  border-radius: 10px;
   pointer-events: auto;
 }
 
@@ -579,24 +605,24 @@ body {
   display: flex;
   justify-content: space-between;
   font-family: var(--font-pixel);
-  font-size: 10px;
-  color: var(--rpg-gold);
+  font-size: 9.5px;
+  color: #ffd166;
   margin-bottom: 5px;
 }
 
 .enemy-hp-track {
   width: 100%;
-  height: 11px;
-  background: #100918;
-  border: 2px solid #cbd6ff;
-  border-radius: 3px;
+  height: 12px;
+  background: #140a14;
+  border: 1.5px solid #f4c44e;
+  border-radius: 6px;
   overflow: hidden;
 }
 
 .enemy-hp-fill {
   height: 100%;
   width: 100%;
-  background: linear-gradient(90deg, #e63946, #ff8552);
+  background: linear-gradient(90deg, #ff4500, #ff8c00, #ffd166);
   transition: width 0.3s ease;
 }
 
@@ -1759,6 +1785,11 @@ kbd {
   .hud-meta-row,
   #hud-quest-text {
     font-size: 13px;
+  }
+
+  .minimap-ring {
+    width: 56px;
+    height: 56px;
   }
 
   .hud-quest {
