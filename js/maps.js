@@ -326,7 +326,7 @@ window.RPG.Maps = (function () {
           flagRequiredAbsent: 'malakorDefeated',
           preDialog: [
             'MALAKOR: "Berani sekali manusia kecil menginjakkan kaki di takhtaku dengan membawa Kristal Cahaya!"',
-            'MALAKOR: "Aetheria akan tenggelam dalam kegelapan abadi. Bersiaplah menghadapi kehancuranmu!"'
+            'MALAKOR: "NginepTour akan tenggelam dalam kegelapan abadi. Bersiaplah menghadapi kehancuranmu!"'
           ]
         }
       ]

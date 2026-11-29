@@ -12,7 +12,7 @@ window.RPG.Game = (function () {
   const Battle = window.RPG.Battle;
 
   const TILE = 48; // 16px pixel-art scaled 3x
-  const SAVE_KEY = 'legenda_aetheria_save_v1';
+  const SAVE_KEY = 'perjalanan_ngineptour_save_v1';
 
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d');
@@ -226,7 +226,7 @@ window.RPG.Game = (function () {
         [
           {
             speaker: 'Narasi',
-            text: 'Kegelapan mulai menyelimuti Kerajaan Aetheria sejak Raja Iblis Malakor bangkit di utara.'
+            text: 'Kegelapan mulai menyelimuti Dunia NginepTour sejak Raja Iblis Malakor bangkit di utara.'
           },
           {
             speaker: 'Narasi',
@@ -455,11 +455,11 @@ window.RPG.Game = (function () {
       } else if (state.questId === 'defeat_malakor') {
         openDialog([
           { speaker: npc.name, text: 'Luar biasa! Kau telah memperoleh Kristal Cahaya!' },
-          { speaker: npc.name, text: 'Kini gerbang Kastil Kegelapan di utara Hutan Zamrud dapat kau buka. Nasib Aetheria ada di tanganmu!' }
+          { speaker: npc.name, text: 'Kini gerbang Kastil Kegelapan di utara Hutan Zamrud dapat kau buka. Nasib NginepTour ada di tanganmu!' }
         ]);
       } else {
         openDialog([
-          { speaker: npc.name, text: 'Pahlawan Aetheria! Namamu akan dikenang sepanjang masa di Desa Eldoria!' }
+          { speaker: npc.name, text: 'Pahlawan NginepTour! Namamu akan dikenang sepanjang masa di Desa Eldoria!' }
         ]);
       }
       return;
@@ -664,11 +664,11 @@ window.RPG.Game = (function () {
             [
               {
                 speaker: 'Raja Iblis Malakor',
-                text: '"Tidak mungkin... Cahaya Aetheria... mengalahkanku... Aaargh!"'
+                text: '"Tidak mungkin... Cahaya NginepTour... mengalahkanku... Aaargh!"'
               },
               {
                 speaker: 'Narasi',
-                text: 'Awan gelap di langit Aetheria terbelah, dan sinar mentari hangat kembali menyinari seluruh kerajaan!'
+                text: 'Awan gelap di langit NginepTour terbelah, dan sinar mentari hangat kembali menyinari seluruh dunia!'
               }
             ],
             () => showEndScreen(true)
@@ -689,7 +689,7 @@ window.RPG.Game = (function () {
       els.endIcon.textContent = '👑';
       els.endTitle.textContent = 'KEMENANGAN LEGENDARIS!';
       els.endDesc.textContent =
-        'Selamat! Kael telah menumbangkan Raja Iblis Malakor dan mengembalikan kedamaian abadi ke Kerajaan Aetheria!';
+        'Selamat! Kael telah menumbangkan Raja Iblis Malakor dan mengembalikan kedamaian abadi ke Dunia NginepTour!';
       els.endStats.classList.remove('hidden');
       els.endStats.innerHTML = `
         <div><b>Pahlawan:</b> ${state.hero.name} (Level ${state.hero.lv})</div>
@@ -869,7 +869,7 @@ window.RPG.Game = (function () {
           <div>${q.desc}</div>
         </div>
         <div class="info-panel" style="margin-top:10px;">
-          <h4>PETA DUNIA AETHERIA</h4>
+          <h4>PETA DUNIA NGINEPTOUR</h4>
           <div>• <b>Desa Eldoria</b>: Toko, Penginapan, dan Tetua Aldric</div>
           <div>• <b>Hutan Zamrud</b>: Utara Desa Eldoria (Monster Lv 1-3)</div>
           <div>• <b>Gua Kristal</b>: Timur Hutan Zamrud (Kristal Cahaya &amp; Loot Langka)</div>

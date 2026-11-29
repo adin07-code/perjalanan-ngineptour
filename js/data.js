@@ -389,12 +389,12 @@ window.RPG.Data = {
       id: 'defeat_malakor',
       title: 'Tantang Raja Iblis Malakor',
       short: 'Masuki Kastil Kegelapan (Utara Hutan) & kalahkan Malakor',
-      desc: 'Dengan Kristal Cahaya di tanganmu, segel Kastil Kegelapan di utara Hutan Zamrud kini terbuka. Kalahkan Raja Iblis Malakor untuk menyelamatkan Aetheria!'
+      desc: 'Dengan Kristal Cahaya di tanganmu, segel Kastil Kegelapan di utara Hutan Zamrud kini terbuka. Kalahkan Raja Iblis Malakor untuk menyelamatkan NginepTour!'
     },
     {
       id: 'completed',
-      title: 'Pahlawan Aetheria',
-      short: 'Kedamaian telah kembali ke Aetheria!',
+      title: 'Pahlawan NginepTour',
+      short: 'Kedamaian telah kembali ke NginepTour!',
       desc: 'Kamu telah mengalahkan Raja Iblis Malakor dan mengembalikan cahaya ke seluruh negeri.'
     }
   ]

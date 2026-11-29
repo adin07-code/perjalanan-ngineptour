@@ -1,6 +1,6 @@
 {
-  "name": "Legenda Aetheria — Classic 16-Bit RPG",
-  "short_name": "Aetheria RPG",
+  "name": "Perjalanan NginepTour — Classic 16-Bit RPG",
+  "short_name": "NginepTour RPG",
   "description": "Game RPG klasik 16-bit dengan eksplorasi dunia, pertarungan turn-based, sihir, dungeon, dan musik chiptune.",
   "start_url": "./index.html",
   "display": "standalone",

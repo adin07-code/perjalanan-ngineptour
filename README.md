@@ -1,4 +1,4 @@
-# Legenda Aetheria — Classic 16-Bit JRPG
+# Perjalanan NginepTour — Classic 16-Bit RPG
 
 Game RPG klasik 16-bit berbasis HTML5 Canvas, JavaScript murni, dan Web Audio Chiptune — siap dimainkan di **Desktop** maupun **Mobile (Portrait & Landscape + PWA)**.
 
