@@ -924,31 +924,6 @@ body {
   font-size: 10px;
 }
 
-.nickname-presets {
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.preset-chip {
-  font-family: var(--font-pixel);
-  font-size: 8px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #dbe4ff;
-  border: 1px solid #8ea8f0;
-  border-radius: 4px;
-  padding: 5px 8px;
-  cursor: pointer;
-}
-
-.preset-chip:hover,
-.preset-chip:active {
-  background: rgba(255, 209, 102, 0.25);
-  border-color: var(--rpg-gold);
-  color: var(--rpg-gold);
-}
-
 /* ---------- Screen FX ---------- */
 #screen-fx {
   position: absolute;

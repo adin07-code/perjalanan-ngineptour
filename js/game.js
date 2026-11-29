@@ -1571,14 +1571,6 @@ window.RPG.Game = (function () {
         confirmNickname(els.nicknameInput.value);
       });
     }
-    document.querySelectorAll('.preset-chip').forEach((chip) => {
-      chip.addEventListener('click', () => {
-        Audio.unlock();
-        Audio.sfx('select');
-        els.nicknameInput.value = chip.dataset.name || '';
-        els.nicknameInput.focus();
-      });
-    });
 
     // Title buttons
     els.btnNewGame.addEventListener('click', startNewGame);
