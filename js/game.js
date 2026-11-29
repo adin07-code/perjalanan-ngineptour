@@ -130,6 +130,7 @@ window.RPG.Game = (function () {
       hero: {
         name: 'Kael',
         heroClass: 'knight',
+        gender: 'male',
         lv: 1,
         hp: 65,
         maxHp: 65,
@@ -271,6 +272,7 @@ window.RPG.Game = (function () {
   }
 
   let selectedHeroClass = 'knight';
+  let selectedHeroGender = 'male';
 
   function renderClassPreviews() {
     document.querySelectorAll('.class-preview').forEach((cv) => {
@@ -278,13 +280,17 @@ window.RPG.Game = (function () {
       const pctx = cv.getContext('2d');
       pctx.clearRect(0, 0, cv.width, cv.height);
       pctx.imageSmoothingEnabled = true;
-      Sprites.drawCharacter(pctx, 0, 2, 54, 'hero', 'down', 0, cls);
+      Sprites.drawCharacter(pctx, 0, 2, 54, 'hero', 'down', 0, cls, selectedHeroGender);
     });
   }
 
   function openNicknameModal() {
     mode = 'nickname';
     selectedHeroClass = 'knight';
+    selectedHeroGender = 'male';
+    document.querySelectorAll('#gender-picker .gender-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.gender === selectedHeroGender);
+    });
     document.querySelectorAll('#class-picker .class-card').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.class === selectedHeroClass);
     });
@@ -299,6 +305,7 @@ window.RPG.Game = (function () {
     const cleaned = (rawName || '').trim().replace(/\s+/g, ' ').slice(0, 12);
     state.hero.name = cleaned || 'Kael';
     state.hero.heroClass = selectedHeroClass || 'knight';
+    state.hero.gender = selectedHeroGender || 'male';
     prologueShowHero = true;
     els.nicknameModal.classList.add('hidden');
     Audio.sfx('levelup');
@@ -382,14 +389,16 @@ window.RPG.Game = (function () {
   }
 
   // ---------- HUD UPDATE ----------
-  let lastAvatarClass = null;
+  let lastAvatarKey = null;
   function updateExploreHUD() {
     if (!state) return;
     const h = state.hero;
     const hClass = h.heroClass || 'knight';
-    if (els.hudAvatar && lastAvatarClass !== hClass) {
-      els.hudAvatar.src = Sprites.getAvatarDataURL(hClass);
-      lastAvatarClass = hClass;
+    const hGender = h.gender || 'male';
+    const avKey = `${hClass}_${hGender}`;
+    if (els.hudAvatar && lastAvatarKey !== avKey) {
+      els.hudAvatar.src = Sprites.getAvatarDataURL(hClass, hGender);
+      lastAvatarKey = avKey;
     }
     els.hudName.textContent = h.name;
     els.hudLv.textContent = `LV ${h.lv}`;
@@ -880,7 +889,7 @@ window.RPG.Game = (function () {
         <div class="stat-grid">
           <div class="info-panel">
             <h4>STATISTIK PAHLAWAN</h4>
-            <div>Nama: <b>${h.name}</b></div>
+            <div>Nama: <b>${h.name}</b> (${h.gender === 'female' ? '♀ Perempuan' : '♂ Laki-laki'})</div>
             <div>Level: <b>${h.lv}</b></div>
             <div>HP: <b>${h.hp} / ${h.maxHp}</b></div>
             <div>MP: <b>${h.mp} / ${h.maxMp}</b></div>
@@ -1336,7 +1345,8 @@ window.RPG.Game = (function () {
       'hero',
       state.dir,
       heroStep,
-      state.hero.heroClass || 'knight'
+      state.hero.heroClass || 'knight',
+      state.hero.gender || 'male'
     );
 
     ctx.font = 'bold 11px sans-serif';
@@ -1439,7 +1449,8 @@ window.RPG.Game = (function () {
         'hero',
         'down',
         Math.floor(frameTick / 20) % 2,
-        state.hero.heroClass || 'knight'
+        state.hero.heroClass || 'knight',
+        state.hero.gender || 'male'
       );
       ctx.fillStyle = '#000';
       ctx.fillText(state.hero.name, heroX + 47, 150 - bob);
@@ -1494,10 +1505,10 @@ window.RPG.Game = (function () {
 
     // 4 cute chibi heroes standing in the valley (just like Luna Online!)
     const bob = Math.sin(frameTick * 0.06) * 2;
-    Sprites.drawCharacter(ctx, 72, 305 + bob, 90, 'knight', 'down', 0);
-    Sprites.drawCharacter(ctx, 165, 315 - bob, 88, 'elf', 'down', 0);
-    Sprites.drawCharacter(ctx, 430, 315 + bob, 88, 'mage', 'down', 0);
-    Sprites.drawCharacter(ctx, 515, 305 - bob, 90, 'ninja', 'down', 0);
+    Sprites.drawCharacter(ctx, 72, 305 + bob, 90, 'knight', 'down', 0, 'knight', 'male');
+    Sprites.drawCharacter(ctx, 165, 315 - bob, 88, 'elf', 'down', 0, 'elf', 'female');
+    Sprites.drawCharacter(ctx, 430, 315 + bob, 88, 'mage', 'down', 0, 'mage', 'female');
+    Sprites.drawCharacter(ctx, 515, 305 - bob, 90, 'ninja', 'down', 0, 'ninja', 'male');
 
     // Floating golden light motes
     for (let i = 0; i < 22; i++) {
@@ -1714,6 +1725,17 @@ window.RPG.Game = (function () {
         confirmNickname(els.nicknameInput.value);
       });
     }
+    document.querySelectorAll('#gender-picker .gender-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        Audio.unlock();
+        Audio.sfx('select');
+        selectedHeroGender = btn.dataset.gender || 'male';
+        document.querySelectorAll('#gender-picker .gender-btn').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+        renderClassPreviews();
+      });
+    });
     document.querySelectorAll('#class-picker .class-card').forEach((card) => {
       card.addEventListener('click', () => {
         Audio.unlock();

@@ -953,6 +953,36 @@ body {
   font-size: 10px;
 }
 
+.gender-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.gender-btn {
+  font-family: var(--font-pixel);
+  font-size: 8.5px;
+  padding: 7px 6px;
+  background: rgba(8, 18, 52, 0.75);
+  color: #cfe0ff;
+  border: 2px solid #6b93d6;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.gender-btn.active[data-gender="male"] {
+  background: rgba(58, 134, 255, 0.35);
+  border-color: #66d9ff;
+  color: #ffffff;
+}
+
+.gender-btn.active[data-gender="female"] {
+  background: rgba(255, 112, 166, 0.35);
+  border-color: #ff99c8;
+  color: #ffffff;
+}
+
 .class-picker {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

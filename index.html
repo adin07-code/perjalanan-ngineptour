@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <link rel="stylesheet" href="css/style.css?v=13" />
+  <link rel="stylesheet" href="css/style.css?v=14" />
 </head>
 <body>
   <!-- Mobile Portrait Rotate Prompt (encourages horizontal / landscape play) -->
@@ -236,7 +236,10 @@
         <div id="nickname-modal" class="modal-overlay hidden">
           <form id="nickname-form" class="nickname-container rpg-box">
             <div class="nickname-title">✨ BUAT KARAKTERMU</div>
-            <p class="nickname-sub">Pilih tampilan karakter &amp; ketik nickname kamu:</p>
+            <div class="gender-picker" id="gender-picker">
+              <button type="button" class="gender-btn active" data-gender="male">♂ LAKI-LAKI</button>
+              <button type="button" class="gender-btn" data-gender="female">♀ PEREMPUAN</button>
+            </div>
             <div class="class-picker" id="class-picker">
               <button type="button" class="class-card active" data-class="knight">
                 <canvas class="class-preview" width="54" height="54" data-class="knight"></canvas>
@@ -330,11 +333,11 @@
   </div>
 
   <!-- Scripts loaded in deterministic order (works both on file:// and http://) -->
-  <script src="js/audio.js?v=13"></script>
-  <script src="js/sprites.js?v=13"></script>
-  <script src="js/data.js?v=13"></script>
-  <script src="js/maps.js?v=13"></script>
-  <script src="js/battle.js?v=13"></script>
-  <script src="js/game.js?v=13"></script>
+  <script src="js/audio.js?v=14"></script>
+  <script src="js/sprites.js?v=14"></script>
+  <script src="js/data.js?v=14"></script>
+  <script src="js/maps.js?v=14"></script>
+  <script src="js/battle.js?v=14"></script>
+  <script src="js/game.js?v=14"></script>
 </body>
 </html>

@@ -649,7 +649,8 @@ window.RPG.Battle = (function () {
       'hero',
       'right',
       Math.floor(animTick / 18) % 2,
-      state.hero.heroClass || 'knight'
+      state.hero.heroClass || 'knight',
+      state.hero.gender || 'male'
     );
 
     // Draw HD Enemy (center-right)

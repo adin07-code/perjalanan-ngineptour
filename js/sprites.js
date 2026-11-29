@@ -665,8 +665,10 @@ window.RPG.Sprites = (function () {
     return NPC_STYLES[style] || HERO_STYLES.knight;
   }
 
-  function drawCharacter(ctx, x, y, size, style, dir = 'down', step = 0, heroClass = 'knight') {
+  function drawCharacter(ctx, x, y, size, style, dir = 'down', step = 0, heroClass = 'knight', gender = 'male') {
     const pal = resolvePalette(style, heroClass);
+    const isHero = style === 'hero' || !!HERO_STYLES[style];
+    const isFemale = (isHero && gender === 'female') || style === 'innkeeper';
     const cx = x + size * 0.5;
     const s = size / 64; // normalized to 64px artboard
     const walkBounce = step % 2 === 1 ? -2.2 * s : 0;
@@ -683,6 +685,29 @@ window.RPG.Sprites = (function () {
     ctx.fill();
 
     const oy = y + walkBounce;
+    const headY = oy + 20 * s;
+    const headR = 16 * s;
+
+    // Female flowing long back hair / cute Luna twin-tails behind body!
+    if (isFemale) {
+      ctx.fillStyle = pal.hairDark;
+      // Twin-tails on left & right
+      ctx.beginPath();
+      ctx.ellipse(cx - 19 * s, headY + 6 * s, 6.5 * s, 13 * s, 0.28, 0, Math.PI * 2);
+      ctx.ellipse(cx + 19 * s, headY + 6 * s, 6.5 * s, 13 * s, -0.28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = pal.hair;
+      ctx.beginPath();
+      ctx.ellipse(cx - 18.5 * s, headY + 5 * s, 5 * s, 11 * s, 0.25, 0, Math.PI * 2);
+      ctx.ellipse(cx + 18.5 * s, headY + 5 * s, 5 * s, 11 * s, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+      // Cute hair ribbons
+      ctx.fillStyle = pal.cloak;
+      ctx.beginPath();
+      ctx.arc(cx - 16 * s, headY - 6 * s, 3.8 * s, 0, Math.PI * 2);
+      ctx.arc(cx + 16 * s, headY - 6 * s, 3.8 * s, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Back cape / cloak
     ctx.fillStyle = pal.cloak;
@@ -705,22 +730,42 @@ window.RPG.Sprites = (function () {
     ctx.fillRect(cx - 10 * s, oy + 47 * s + legSwing, 8 * s, 2 * s);
     ctx.fillRect(cx + 2 * s, oy + 47 * s - legSwing * 0.5, 8 * s, 2 * s);
 
-    // Body / Fantasy Tunic
+    // Body / Fantasy Tunic (flared skirt hem for female, heroic tunic for male)
     const bodyGrad = ctx.createLinearGradient(cx, oy + 32 * s, cx, oy + 50 * s);
     bodyGrad.addColorStop(0, pal.outfit);
     bodyGrad.addColorStop(1, pal.outfitDark);
     ctx.fillStyle = bodyGrad;
-    roundRect(ctx, cx - 11 * s, oy + 33 * s, 22 * s, 16 * s, 6 * s);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(15, 20, 40, 0.65)';
-    ctx.lineWidth = 1.6 * s;
-    ctx.stroke();
+    if (isFemale) {
+      ctx.beginPath();
+      ctx.moveTo(cx - 9 * s, oy + 33 * s);
+      ctx.lineTo(cx + 9 * s, oy + 33 * s);
+      ctx.lineTo(cx + 14.5 * s, oy + 49 * s);
+      ctx.quadraticCurveTo(cx, oy + 52 * s, cx - 14.5 * s, oy + 49 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(15, 20, 40, 0.65)';
+      ctx.lineWidth = 1.6 * s;
+      ctx.stroke();
+      // Cute skirt lace trim
+      ctx.strokeStyle = pal.trim;
+      ctx.lineWidth = 1.5 * s;
+      ctx.beginPath();
+      ctx.moveTo(cx - 13 * s, oy + 47.5 * s);
+      ctx.quadraticCurveTo(cx, oy + 50 * s, cx + 13 * s, oy + 47.5 * s);
+      ctx.stroke();
+    } else {
+      roundRect(ctx, cx - 11 * s, oy + 33 * s, 22 * s, 16 * s, 6 * s);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(15, 20, 40, 0.65)';
+      ctx.lineWidth = 1.6 * s;
+      ctx.stroke();
+    }
 
     // Belt + Gold Buckle
     ctx.fillStyle = '#3b2820';
-    ctx.fillRect(cx - 11 * s, oy + 42 * s, 22 * s, 3 * s);
+    ctx.fillRect(cx - 10 * s, oy + 41 * s, 20 * s, 2.8 * s);
     ctx.fillStyle = pal.trim;
-    roundRect(ctx, cx - 3 * s, oy + 41.2 * s, 6 * s, 4.5 * s, 1.5 * s);
+    roundRect(ctx, cx - 3 * s, oy + 40.3 * s, 6 * s, 4.2 * s, 1.5 * s);
     ctx.fill();
 
     // Cute Arms
@@ -731,7 +776,7 @@ window.RPG.Sprites = (function () {
     ctx.fill();
 
     // Weapon on side for hero
-    if (style === 'hero' || HERO_STYLES[style]) {
+    if (isHero) {
       const wx = dir === 'left' ? cx - 18 * s : cx + 15 * s;
       ctx.save();
       ctx.translate(wx, oy + 40 * s);
@@ -764,9 +809,6 @@ window.RPG.Sprites = (function () {
     }
 
     // Back hair volume (chibi big head!)
-    const headY = oy + 20 * s;
-    const headR = 16 * s;
-
     ctx.fillStyle = pal.hairDark;
     ctx.beginPath();
     ctx.arc(cx, headY - 1 * s, headR + 2.5 * s, 0, Math.PI * 2);
@@ -848,12 +890,18 @@ window.RPG.Sprites = (function () {
         ctx.arc(ex - 1.1 * s, eyeY - 1.3 * s, 1.3 * s, 0, Math.PI * 2);
         ctx.arc(ex + 1.1 * s, eyeY + 1.4 * s, 0.7 * s, 0, Math.PI * 2);
         ctx.fill();
-        // Top eyelash curve
+        // Top eyelash curve (extra expressive wing lashes for female)
         ctx.strokeStyle = '#1f2937';
-        ctx.lineWidth = 1.5 * s;
+        ctx.lineWidth = (isFemale ? 2.0 : 1.5) * s;
         ctx.beginPath();
-        ctx.arc(ex, eyeY, 4 * s, Math.PI * 1.12, Math.PI * 1.88);
+        ctx.arc(ex, eyeY, 4 * s, Math.PI * 1.08, Math.PI * 1.92);
         ctx.stroke();
+        if (isFemale) {
+          ctx.beginPath();
+          ctx.moveTo(ex + (ex < cx ? -3.8 * s : 3.8 * s), eyeY - 1.5 * s);
+          ctx.lineTo(ex + (ex < cx ? -5.4 * s : 5.4 * s), eyeY - 3.0 * s);
+          ctx.stroke();
+        }
       };
 
       if (dir === 'down') {
@@ -920,15 +968,15 @@ window.RPG.Sprites = (function () {
   }
 
   // Generate crisp circular Hero Avatar Portrait for the Luna-style HUD
-  function getAvatarDataURL(heroClass = 'knight') {
+  function getAvatarDataURL(heroClass = 'knight', gender = 'male') {
     const c = createCanvas(72, 72);
     const ctx = c.getContext('2d');
     const bg = ctx.createRadialGradient(36, 30, 6, 36, 36, 36);
-    bg.addColorStop(0, '#5ec2ff');
-    bg.addColorStop(1, '#1b3b7a');
+    bg.addColorStop(0, gender === 'female' ? '#ff99c8' : '#5ec2ff');
+    bg.addColorStop(1, gender === 'female' ? '#5e2369' : '#1b3b7a');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 72, 72);
-    drawCharacter(ctx, -4, 4, 80, 'hero', 'down', 0, heroClass);
+    drawCharacter(ctx, -4, 4, 80, 'hero', 'down', 0, heroClass, gender);
     return c.toDataURL();
   }
 
