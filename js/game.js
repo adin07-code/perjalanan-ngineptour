@@ -219,6 +219,9 @@ window.RPG.Game = (function () {
   function enterWorld(isIntro) {
     els.titleScreen.classList.add('hidden');
     els.endScreen.classList.add('hidden');
+    els.helpModal.classList.add('hidden');
+    els.pauseMenu.classList.add('hidden');
+    els.shopModal.classList.add('hidden');
     els.exploreHud.classList.remove('hidden');
     mode = 'explore';
     loadMap(state.mapId, state.x, state.y, state.dir, false);
@@ -723,9 +726,9 @@ window.RPG.Game = (function () {
   }
 
   function closePauseMenu() {
+    els.pauseMenu.classList.add('hidden');
     if (mode !== 'pause') return;
     Audio.sfx('cancel');
-    els.pauseMenu.classList.add('hidden');
     mode = 'explore';
     updateExploreHUD();
   }
@@ -915,9 +918,9 @@ window.RPG.Game = (function () {
   }
 
   function closeShop() {
+    els.shopModal.classList.add('hidden');
     if (mode !== 'shop') return;
     Audio.sfx('cancel');
-    els.shopModal.classList.add('hidden');
     mode = 'explore';
     updateExploreHUD();
   }
@@ -991,14 +994,22 @@ window.RPG.Game = (function () {
     if (mode === 'help') return;
     prevModeBeforeHelp = mode;
     mode = 'help';
+    if (prevModeBeforeHelp === 'title') {
+      els.titleScreen.classList.add('hidden');
+    }
+    els.helpModal.style.zIndex = '999';
     els.helpModal.classList.remove('hidden');
     Audio.sfx('select');
   }
 
   function closeHelp() {
-    if (mode !== 'help') return;
     els.helpModal.classList.add('hidden');
-    mode = prevModeBeforeHelp;
+    if (prevModeBeforeHelp === 'title' && (!state || mode === 'help')) {
+      els.titleScreen.classList.remove('hidden');
+    }
+    if (mode === 'help') {
+      mode = prevModeBeforeHelp || (state ? 'explore' : 'title');
+    }
     Audio.sfx('cancel');
   }
 
@@ -1007,6 +1018,9 @@ window.RPG.Game = (function () {
     els.exploreHud.classList.add('hidden');
     els.endScreen.classList.add('hidden');
     els.dialogBox.classList.add('hidden');
+    els.helpModal.classList.add('hidden');
+    els.pauseMenu.classList.add('hidden');
+    els.shopModal.classList.add('hidden');
     els.titleScreen.classList.remove('hidden');
     updateContinueButton();
     Audio.playBGM('title');
@@ -1420,8 +1434,17 @@ window.RPG.Game = (function () {
     });
     els.btnCloseShop.addEventListener('click', closeShop);
 
-    // Help close
+    // Help close (button + backdrop tap)
     els.btnCloseHelp.addEventListener('click', closeHelp);
+    els.helpModal.addEventListener('click', (e) => {
+      if (e.target === els.helpModal) closeHelp();
+    });
+    els.pauseMenu.addEventListener('click', (e) => {
+      if (e.target === els.pauseMenu) closePauseMenu();
+    });
+    els.shopModal.addEventListener('click', (e) => {
+      if (e.target === els.shopModal) closeShop();
+    });
 
     // End screen buttons
     els.btnEndReload.addEventListener('click', () => {

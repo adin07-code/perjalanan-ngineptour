@@ -730,12 +730,14 @@ body {
 
 .close-btn {
   font-family: var(--font-pixel);
-  font-size: 10px;
+  font-size: 11px;
   background: #802033;
   color: #fff;
   border: 2px solid #ffb3c1;
   border-radius: 4px;
-  padding: 5px 8px;
+  padding: 6px 10px;
+  min-width: 34px;
+  min-height: 34px;
   cursor: pointer;
 }
 
