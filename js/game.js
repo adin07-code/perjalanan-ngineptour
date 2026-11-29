@@ -16,7 +16,7 @@ window.RPG.Game = (function () {
 
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d');
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = true;
 
   // Game modes: 'title' | 'prologue' | 'nickname' | 'explore' | 'dialog' | 'battle' | 'pause' | 'shop' | 'help' | 'end' | 'exit'
   let mode = 'title';
@@ -82,6 +82,7 @@ window.RPG.Game = (function () {
     btnMobileMenu: document.getElementById('btn-mobile-menu'),
     btnMobileSave: document.getElementById('btn-mobile-save'),
     exploreHud: document.getElementById('explore-hud'),
+    hudAvatar: document.getElementById('hud-avatar'),
     hudName: document.getElementById('hud-name'),
     hudLv: document.getElementById('hud-lv'),
     hudHpBar: document.getElementById('hud-hp-bar'),
@@ -128,6 +129,7 @@ window.RPG.Game = (function () {
     return {
       hero: {
         name: 'Kael',
+        heroClass: 'knight',
         lv: 1,
         hp: 65,
         maxHp: 65,
@@ -268,8 +270,25 @@ window.RPG.Game = (function () {
     );
   }
 
+  let selectedHeroClass = 'knight';
+
+  function renderClassPreviews() {
+    document.querySelectorAll('.class-preview').forEach((cv) => {
+      const cls = cv.dataset.class || 'knight';
+      const pctx = cv.getContext('2d');
+      pctx.clearRect(0, 0, cv.width, cv.height);
+      pctx.imageSmoothingEnabled = true;
+      Sprites.drawCharacter(pctx, 0, 2, 54, 'hero', 'down', 0, cls);
+    });
+  }
+
   function openNicknameModal() {
     mode = 'nickname';
+    selectedHeroClass = 'knight';
+    document.querySelectorAll('#class-picker .class-card').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.class === selectedHeroClass);
+    });
+    renderClassPreviews();
     els.nicknameModal.style.zIndex = '999';
     els.nicknameModal.classList.remove('hidden');
     els.nicknameInput.value = '';
@@ -279,6 +298,7 @@ window.RPG.Game = (function () {
   function confirmNickname(rawName) {
     const cleaned = (rawName || '').trim().replace(/\s+/g, ' ').slice(0, 12);
     state.hero.name = cleaned || 'Kael';
+    state.hero.heroClass = selectedHeroClass || 'knight';
     prologueShowHero = true;
     els.nicknameModal.classList.add('hidden');
     Audio.sfx('levelup');
@@ -362,9 +382,15 @@ window.RPG.Game = (function () {
   }
 
   // ---------- HUD UPDATE ----------
+  let lastAvatarClass = null;
   function updateExploreHUD() {
     if (!state) return;
     const h = state.hero;
+    const hClass = h.heroClass || 'knight';
+    if (els.hudAvatar && lastAvatarClass !== hClass) {
+      els.hudAvatar.src = Sprites.getAvatarDataURL(hClass);
+      lastAvatarClass = hClass;
+    }
     els.hudName.textContent = h.name;
     els.hudLv.textContent = `LV ${h.lv}`;
     const hpPct = Math.max(0, (h.hp / h.maxHp) * 100);
@@ -1261,11 +1287,23 @@ window.RPG.Game = (function () {
       ctx.drawImage(sprite, sx, sy, TILE, TILE);
     });
 
-    // Draw NPCs
+    // Draw NPCs + Luna-style Nameplates
     getActiveNPCs().forEach((npc) => {
       const sx = Math.floor(npc.x * TILE - camX);
       const sy = Math.floor(npc.y * TILE - camY);
-      Sprites.drawCharacter(ctx, sx, sy, TILE, npc.style, npc.dir || 'down', 0);
+      Sprites.drawCharacter(ctx, sx - 5, sy - 10, TILE + 10, npc.style, npc.dir || 'down', 0);
+
+      // Subtle MMORPG nameplate under NPC feet
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      const label = npc.name;
+      const tw = ctx.measureText(label).width + 10;
+      ctx.fillStyle = 'rgba(10, 18, 42, 0.72)';
+      ctx.beginPath();
+      ctx.roundRect(sx + TILE / 2 - tw / 2, sy + TILE - 6, tw, 15, 5);
+      ctx.fill();
+      ctx.fillStyle = npc.type === 'boss' ? '#ff758f' : '#e6f2ff';
+      ctx.fillText(label, sx + TILE / 2, sy + TILE + 5);
 
       // Floating marker above key NPCs
       let marker = null;
@@ -1278,27 +1316,74 @@ window.RPG.Game = (function () {
       if (marker) {
         const bob = Math.sin(frameTick * 0.1) * 3;
         ctx.font = 'bold 13px "Press Start 2P", monospace';
-        ctx.textAlign = 'center';
         ctx.fillStyle = '#000';
-        ctx.fillText(marker, sx + TILE / 2 + 1, sy - 5 + bob + 1);
+        ctx.fillText(marker, sx + TILE / 2 + 1, sy - 11 + bob + 1);
         ctx.fillStyle = markerColor;
-        ctx.fillText(marker, sx + TILE / 2, sy - 5 + bob);
-        ctx.textAlign = 'left';
+        ctx.fillText(marker, sx + TILE / 2, sy - 11 + bob);
       }
+      ctx.textAlign = 'left';
     });
 
-    // Draw Hero
+    // Draw Chibi Hero + Nameplate
     const heroStep = move.active ? (move.progress < 0.5 ? 1 : 0) : 0;
-    Sprites.drawCharacter(ctx, Math.floor(px - camX), Math.floor(py - camY), TILE, 'hero', state.dir, heroStep);
+    const hScreenX = Math.floor(px - camX);
+    const hScreenY = Math.floor(py - camY);
+    Sprites.drawCharacter(
+      ctx,
+      hScreenX - 5,
+      hScreenY - 10,
+      TILE + 10,
+      'hero',
+      state.dir,
+      heroStep,
+      state.hero.heroClass || 'knight'
+    );
 
-    // Subtle dungeon atmosphere vignette
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    const hName = state.hero.name || 'Kael';
+    const hTw = ctx.measureText(hName).width + 12;
+    ctx.fillStyle = 'rgba(18, 52, 118, 0.8)';
+    ctx.beginPath();
+    ctx.roundRect(hScreenX + TILE / 2 - hTw / 2, hScreenY - 22, hTw, 15, 5);
+    ctx.fill();
+    ctx.fillStyle = '#ffe699';
+    ctx.fillText(hName, hScreenX + TILE / 2, hScreenY - 11);
+    ctx.textAlign = 'left';
+
+    // Ambient Luna-style world particles (sun motes / crystal dust / embers)
+    for (let i = 0; i < 16; i++) {
+      const mx = ((i * 83 + frameTick * (currentMap.id === 'kastil_kegelapan' ? 0.35 : 0.45)) % canvas.width);
+      const my = currentMap.id === 'kastil_kegelapan'
+        ? (canvas.height - ((i * 61 + frameTick * 0.9) % canvas.height))
+        : ((i * 59 + Math.sin(frameTick * 0.03 + i) * 18) % canvas.height);
+      const alpha = 0.25 + Math.abs(Math.sin(frameTick * 0.04 + i)) * 0.55;
+      if (currentMap.id === 'kastil_kegelapan') {
+        ctx.fillStyle = `rgba(255, 130, 40, ${alpha})`;
+      } else if (currentMap.id === 'gua_kristal') {
+        ctx.fillStyle = `rgba(128, 255, 219, ${alpha})`;
+      } else {
+        ctx.fillStyle = i % 3 === 0 ? `rgba(255, 195, 220, ${alpha})` : `rgba(255, 248, 175, ${alpha})`;
+      }
+      ctx.beginPath();
+      ctx.arc(mx, my, i % 2 === 0 ? 2.6 : 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Warm sunlit bloom (overworld) or atmospheric dungeon vignette
     if (currentMap.id === 'gua_kristal' || currentMap.id === 'kastil_kegelapan') {
       const cx = px - camX + TILE / 2;
       const cy = py - camY + TILE / 2;
-      const rad = ctx.createRadialGradient(cx, cy, 85, cx, cy, 360);
+      const rad = ctx.createRadialGradient(cx, cy, 95, cx, cy, 380);
       rad.addColorStop(0, 'rgba(0,0,0,0)');
-      rad.addColorStop(1, 'rgba(5,4,14,0.48)');
+      rad.addColorStop(1, 'rgba(5,4,14,0.46)');
       ctx.fillStyle = rad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    } else {
+      const sun = ctx.createRadialGradient(80, 40, 20, 80, 40, 320);
+      sun.addColorStop(0, 'rgba(255, 245, 190, 0.16)');
+      sun.addColorStop(1, 'rgba(255, 245, 190, 0)');
+      ctx.fillStyle = sun;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
   }
@@ -1346,25 +1431,83 @@ window.RPG.Game = (function () {
     // Show Hero sprite beside Elder after choosing nickname
     if (prologueShowHero && state) {
       const heroX = canvas.width / 2 + 25;
-      Sprites.drawCharacter(ctx, heroX, 166 - bob, 88, 'hero', 'down', Math.floor(frameTick / 20) % 2);
+      Sprites.drawCharacter(
+        ctx,
+        heroX,
+        162 - bob,
+        92,
+        'hero',
+        'down',
+        Math.floor(frameTick / 20) % 2,
+        state.hero.heroClass || 'knight'
+      );
       ctx.fillStyle = '#000';
-      ctx.fillText(state.hero.name, heroX + 45, 154 - bob);
+      ctx.fillText(state.hero.name, heroX + 47, 150 - bob);
       ctx.fillStyle = '#80ffdb';
-      ctx.fillText(state.hero.name, heroX + 44, 153 - bob);
+      ctx.fillText(state.hero.name, heroX + 46, 149 - bob);
     }
     ctx.textAlign = 'left';
   }
 
   function renderTitleBackground() {
-    ctx.fillStyle = '#0b1026';
+    // Luna Online inspired sunlit sky, giant fantasy tree & 4 chibi heroes!
+    const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    sky.addColorStop(0, '#2b95e8');
+    sky.addColorStop(0.5, '#8ee0ff');
+    sky.addColorStop(0.65, '#d2f8d2');
+    sky.addColorStop(0.66, '#5ab84a');
+    sky.addColorStop(1, '#266b2d');
+    ctx.fillStyle = sky;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    // Twinkling stars
-    for (let i = 0; i < 45; i++) {
-      const sx = (i * 97 + Math.floor(frameTick * 0.12)) % canvas.width;
-      const sy = (i * 53) % canvas.height;
-      const alpha = 0.3 + Math.abs(Math.sin(frameTick * 0.03 + i)) * 0.7;
-      ctx.fillStyle = `rgba(255, 232, 160, ${alpha})`;
-      ctx.fillRect(sx, sy, (i % 2) + 2, (i % 2) + 2);
+
+    // Drifting clouds
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+    for (let i = 0; i < 4; i++) {
+      const cx = ((i * 210 + frameTick * 0.25) % (canvas.width + 160)) - 80;
+      const cy = 74 + (i % 2) * 34;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 28, 0, Math.PI * 2);
+      ctx.arc(cx + 26, cy - 8, 34, 0, Math.PI * 2);
+      ctx.arc(cx + 56, cy + 2, 26, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Giant fantasy tree canopy overhead + trunks
+    ctx.fillStyle = '#8c5a32';
+    ctx.fillRect(105, 110, 38, 220);
+    ctx.fillRect(525, 110, 38, 220);
+    const canopy = ctx.createRadialGradient(canvas.width / 2, 40, 30, canvas.width / 2, 40, 370);
+    canopy.addColorStop(0, '#ffe66d');
+    canopy.addColorStop(0.3, '#88d948');
+    canopy.addColorStop(1, '#2b7a2f');
+    ctx.fillStyle = canopy;
+    ctx.beginPath();
+    ctx.ellipse(canvas.width / 2, 20, 410, 125, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rolling sunlit meadow hills
+    ctx.fillStyle = '#72cc5a';
+    ctx.beginPath();
+    ctx.ellipse(160, 330, 230, 65, 0, Math.PI, 0);
+    ctx.ellipse(520, 330, 230, 65, 0, Math.PI, 0);
+    ctx.fill();
+
+    // 4 cute chibi heroes standing in the valley (just like Luna Online!)
+    const bob = Math.sin(frameTick * 0.06) * 2;
+    Sprites.drawCharacter(ctx, 72, 305 + bob, 90, 'knight', 'down', 0);
+    Sprites.drawCharacter(ctx, 165, 315 - bob, 88, 'elf', 'down', 0);
+    Sprites.drawCharacter(ctx, 430, 315 + bob, 88, 'mage', 'down', 0);
+    Sprites.drawCharacter(ctx, 515, 305 - bob, 90, 'ninja', 'down', 0);
+
+    // Floating golden light motes
+    for (let i = 0; i < 22; i++) {
+      const sx = (i * 87 + frameTick * 0.35) % canvas.width;
+      const sy = (i * 51 + Math.sin(frameTick * 0.04 + i) * 10) % canvas.height;
+      const alpha = 0.35 + Math.abs(Math.sin(frameTick * 0.05 + i)) * 0.6;
+      ctx.fillStyle = `rgba(255, 245, 175, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, (i % 2) + 2, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
@@ -1571,6 +1714,16 @@ window.RPG.Game = (function () {
         confirmNickname(els.nicknameInput.value);
       });
     }
+    document.querySelectorAll('#class-picker .class-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        Audio.unlock();
+        Audio.sfx('select');
+        selectedHeroClass = card.dataset.class || 'knight';
+        document.querySelectorAll('#class-picker .class-card').forEach((c) => {
+          c.classList.toggle('active', c === card);
+        });
+      });
+    });
 
     // Title buttons
     els.btnNewGame.addEventListener('click', startNewGame);

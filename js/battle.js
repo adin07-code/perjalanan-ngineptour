@@ -542,81 +542,125 @@ window.RPG.Battle = (function () {
     if (cb) cb(outcome, defeatedEnemy);
   }
 
-  // ---------- RENDER BATTLE CANVAS ----------
+  // ---------- RENDER BATTLE CANVAS (LUNA-STYLE HD ARENA) ----------
   function render(ctx, width, height) {
     if (!active || !state) return;
     animTick++;
+    ctx.imageSmoothingEnabled = true;
 
-    // Background sky / arena
+    // Rich painted fantasy backdrop
     const bg = state.bgType;
     const grad = ctx.createLinearGradient(0, 0, 0, height);
     if (bg === 'forest') {
-      grad.addColorStop(0, '#132a4a');
-      grad.addColorStop(0.55, '#1d4d4f');
-      grad.addColorStop(0.56, '#2b6b3a');
-      grad.addColorStop(1, '#183d23');
+      // Bright Luna Online sunny sky & lush emerald meadow!
+      grad.addColorStop(0, '#3ba7f2');
+      grad.addColorStop(0.45, '#9be4ff');
+      grad.addColorStop(0.54, '#c7f9cc');
+      grad.addColorStop(0.55, '#59b84d');
+      grad.addColorStop(1, '#2b6e34');
     } else if (bg === 'cave') {
-      grad.addColorStop(0, '#110f24');
-      grad.addColorStop(0.55, '#241f47');
-      grad.addColorStop(0.56, '#36324d');
-      grad.addColorStop(1, '#1b1929');
+      grad.addColorStop(0, '#0f1029');
+      grad.addColorStop(0.54, '#24295e');
+      grad.addColorStop(0.55, '#3b3c61');
+      grad.addColorStop(1, '#1d1d33');
     } else {
-      grad.addColorStop(0, '#1a061c');
-      grad.addColorStop(0.55, '#470d2b');
-      grad.addColorStop(0.56, '#2b2436');
-      grad.addColorStop(1, '#140f1c');
+      grad.addColorStop(0, '#1c0521');
+      grad.addColorStop(0.54, '#591130');
+      grad.addColorStop(0.55, '#30273d');
+      grad.addColorStop(1, '#15101f');
     }
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
 
-    // Atmospheric backdrop silhouettes
+    // Painted scenery details
     if (bg === 'forest') {
-      ctx.fillStyle = '#15382e';
-      for (let i = 0; i < 14; i++) {
-        const tx = i * 54 - 10;
-        ctx.fillRect(tx, 170 + (i % 3) * 14, 34, 100);
-        ctx.fillRect(tx + 8, 150 + (i % 3) * 14, 18, 25);
+      // Fluffy clouds drifting gently
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+      for (let i = 0; i < 4; i++) {
+        const cx = ((i * 210 + animTick * 0.25) % (width + 140)) - 70;
+        const cy = 58 + (i % 2) * 32;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+        ctx.arc(cx + 22, cy - 6, 28, 0, Math.PI * 2);
+        ctx.arc(cx + 46, cy + 2, 22, 0, Math.PI * 2);
+        ctx.fill();
       }
+      // Rolling sunny fantasy hills
+      ctx.fillStyle = '#7bd36b';
+      ctx.beginPath();
+      ctx.ellipse(150, 268, 220, 75, 0, Math.PI, 0);
+      ctx.ellipse(520, 272, 240, 82, 0, Math.PI, 0);
+      ctx.fill();
+      // Rounded Luna fantasy trees on horizon
+      [55, 165, 515, 615].forEach((tx, idx) => {
+        const ty = 228 + (idx % 2) * 10;
+        ctx.fillStyle = '#8c5327';
+        ctx.fillRect(tx - 8, ty, 16, 38);
+        ctx.fillStyle = '#3da342';
+        ctx.beginPath();
+        ctx.arc(tx, ty - 14, 34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#97e868';
+        ctx.beginPath();
+        ctx.ellipse(tx - 8, ty - 26, 18, 9, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+      });
     } else if (bg === 'cave') {
-      // Glowing crystals in background
+      // Glowing floating crystal pillars
       for (let i = 0; i < 6; i++) {
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(76, 201, 240, 0.35)' : 'rgba(128, 255, 219, 0.25)';
-        ctx.fillRect(50 + i * 110, 155 + (i % 2) * 20, 18, 80);
+        const x = 55 + i * 112;
+        const glow = 0.25 + Math.sin(animTick * 0.05 + i) * 0.1;
+        ctx.fillStyle = `rgba(76, 201, 240, ${glow})`;
+        ctx.beginPath();
+        ctx.moveTo(x, 125 + (i % 2) * 20);
+        ctx.lineTo(x + 20, 265);
+        ctx.lineTo(x - 20, 265);
+        ctx.closePath();
+        ctx.fill();
       }
     } else {
-      // Castle pillars & glowing embers
-      ctx.fillStyle = '#1f162b';
+      // Castle stone arches & glowing embers
+      ctx.fillStyle = '#241933';
       for (let i = 0; i < 5; i++) {
-        ctx.fillRect(30 + i * 150, 40, 28, 230);
+        ctx.fillRect(32 + i * 150, 35, 34, 235);
       }
-      ctx.fillStyle = 'rgba(255, 109, 0, 0.22)';
-      ctx.fillRect(0, 248, width, 12);
+      ctx.fillStyle = 'rgba(255, 109, 0, 0.25)';
+      ctx.fillRect(0, 250, width, 16);
     }
 
-    // Ground ellipses
-    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    // Soft ground shadows
+    ctx.fillStyle = 'rgba(10, 20, 35, 0.32)';
     ctx.beginPath();
-    ctx.ellipse(336, 238, state.enemy.isBoss ? 86 : 62, 18, 0, 0, Math.PI * 2);
+    ctx.ellipse(356, 248, state.enemy.isBoss ? 92 : 66, 18, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.beginPath();
-    ctx.ellipse(140, 288, 36, 12, 0, 0, Math.PI * 2);
+    ctx.ellipse(142, 294, 38, 12, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Draw Hero (left foreground)
+    // Draw Chibi Hero (left foreground, using chosen heroClass!)
     const hShake = state.heroShake > 0 ? Math.sin(animTick * 1.9) * 6 : 0;
     if (state.heroShake > 0) state.heroShake--;
-    Sprites.drawCharacter(ctx, 112 + hShake, 230, 58, 'hero', 'right', Math.floor(animTick / 18) % 2);
+    Sprites.drawCharacter(
+      ctx,
+      102 + hShake,
+      214,
+      82,
+      'hero',
+      'right',
+      Math.floor(animTick / 18) % 2,
+      state.hero.heroClass || 'knight'
+    );
 
-    // Draw Enemy (center)
+    // Draw HD Enemy (center-right)
     if (state.enemy.hp > 0 || state.enemyShake > 0) {
       const sprite = Sprites.getEnemySprite(state.enemy.id);
       const bob = Math.sin(animTick * 0.08) * 5;
       const eShake = state.enemyShake > 0 ? Math.sin(animTick * 2.2) * 8 : 0;
       if (state.enemyShake > 0) state.enemyShake--;
 
-      const ex = Math.floor(width / 2 - sprite.width / 2 + eShake);
-      const ey = Math.floor(236 - sprite.height + bob);
+      const ex = Math.floor(356 - sprite.width / 2 + eShake);
+      const ey = Math.floor(252 - sprite.height + bob);
 
       // Boss aura
       if (state.enemy.isBoss) {
@@ -625,14 +669,14 @@ window.RPG.Battle = (function () {
           ? `rgba(255, 0, 84, ${pulse + 0.22})`
           : `rgba(157, 78, 221, ${pulse})`;
         ctx.beginPath();
-        ctx.arc(width / 2, ey + sprite.height / 2, sprite.width * 0.62, 0, Math.PI * 2);
+        ctx.arc(356, ey + sprite.height / 2, sprite.width * 0.56, 0, Math.PI * 2);
         ctx.fill();
       }
 
       ctx.save();
       if (state.enemyFlash > 0) {
         state.enemyFlash--;
-        ctx.filter = 'brightness(3.5)';
+        ctx.filter = 'brightness(3.2)';
       }
       ctx.drawImage(sprite, ex, ey);
       ctx.restore();
