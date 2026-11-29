@@ -14,7 +14,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=4" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <link rel="stylesheet" href="css/style.css?v=5" />
 </head>
 <body>
   <!-- Mobile Portrait Rotate Prompt (encourages horizontal / landscape play) -->
@@ -244,11 +245,13 @@
       <section id="bottom-controls" aria-label="Kontrol Gamepad">
         <div class="gamepad-main-row">
           <div class="dpad" id="touch-dpad">
-            <button class="pad-btn up" data-dir="up" aria-label="Atas">▲</button>
-            <button class="pad-btn left" data-dir="left" aria-label="Kiri">◀</button>
-            <button class="pad-btn center" id="btn-pad-action" aria-label="Interaksi">●</button>
-            <button class="pad-btn right" data-dir="right" aria-label="Kanan">▶</button>
-            <button class="pad-btn down" data-dir="down" aria-label="Bawah">▼</button>
+            <button type="button" class="pad-btn up" data-dir="up" aria-label="Atas">▲</button>
+            <button type="button" class="pad-btn left" data-dir="left" aria-label="Kiri">◀</button>
+            <div class="analog-center" aria-hidden="true">
+              <div id="analog-knob" class="analog-knob"></div>
+            </div>
+            <button type="button" class="pad-btn right" data-dir="right" aria-label="Kanan">▶</button>
+            <button type="button" class="pad-btn down" data-dir="down" aria-label="Bawah">▼</button>
           </div>
           <div class="controls-legend">
             <div><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> Jalan</div>
@@ -269,11 +272,11 @@
   </div>
 
   <!-- Scripts loaded in deterministic order (works both on file:// and http://) -->
-  <script src="js/audio.js?v=4"></script>
-  <script src="js/sprites.js?v=4"></script>
-  <script src="js/data.js?v=4"></script>
-  <script src="js/maps.js?v=4"></script>
-  <script src="js/battle.js?v=4"></script>
-  <script src="js/game.js?v=4"></script>
+  <script src="js/audio.js?v=5"></script>
+  <script src="js/sprites.js?v=5"></script>
+  <script src="js/data.js?v=5"></script>
+  <script src="js/maps.js?v=5"></script>
+  <script src="js/battle.js?v=5"></script>
+  <script src="js/game.js?v=5"></script>
 </body>
 </html>

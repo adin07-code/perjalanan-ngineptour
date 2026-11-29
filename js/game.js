@@ -72,6 +72,7 @@ window.RPG.Game = (function () {
     btnForceLandscape: document.getElementById('btn-force-landscape'),
     btnStayPortrait: document.getElementById('btn-stay-portrait'),
     touchDpad: document.getElementById('touch-dpad'),
+    analogKnob: document.getElementById('analog-knob'),
     btnMobileMenu: document.getElementById('btn-mobile-menu'),
     btnMobileSave: document.getElementById('btn-mobile-save'),
     exploreHud: document.getElementById('explore-hud'),
@@ -1188,6 +1189,17 @@ window.RPG.Game = (function () {
       } else if (mode === 'dialog' && !els.dialogChoices.classList.contains('hidden')) {
         if (dir === 'up' || dir === 'left') moveSelection('#dialog-choices .dialog-choice-btn', -1);
         else if (dir === 'down' || dir === 'right') moveSelection('#dialog-choices .dialog-choice-btn', 1);
+      } else if (mode === 'battle') {
+        const subBox = document.getElementById('battle-sub-cmds');
+        if (subBox && !subBox.classList.contains('hidden')) {
+          if (dir === 'up' || dir === 'left') moveSelection('#battle-sub-cmds .sub-cmd-btn', -1);
+          else if (dir === 'down' || dir === 'right') moveSelection('#battle-sub-cmds .sub-cmd-btn', 1);
+        } else {
+          if (dir === 'left') moveSelection('#battle-main-cmds .cmd-btn', -1);
+          else if (dir === 'right') moveSelection('#battle-main-cmds .cmd-btn', 1);
+          else if (dir === 'up') moveSelection('#battle-main-cmds .cmd-btn', -2);
+          else if (dir === 'down') moveSelection('#battle-main-cmds .cmd-btn', 2);
+        }
       } else if (mode === 'end') {
         if (dir === 'up' || dir === 'left') moveSelection('#end-screen .menu-choice', -1);
         else if (dir === 'down' || dir === 'right') moveSelection('#end-screen .menu-choice', 1);
@@ -1206,6 +1218,17 @@ window.RPG.Game = (function () {
         } else {
           interact();
         }
+      } else if (mode === 'battle') {
+        const subBox = document.getElementById('battle-sub-cmds');
+        if (subBox && !subBox.classList.contains('hidden')) {
+          const sel = subBox.querySelector('.sub-cmd-btn.selected:not(:disabled)') ||
+            subBox.querySelector('.sub-cmd-btn:not(:disabled)');
+          if (sel) sel.click();
+        } else {
+          const sel = document.querySelector('#battle-main-cmds .cmd-btn.selected:not(:disabled)') ||
+            document.querySelector('#battle-main-cmds .cmd-btn:not(:disabled)');
+          if (sel) sel.click();
+        }
       } else if (mode === 'explore') {
         interact();
       } else if (mode === 'end') {
@@ -1222,6 +1245,13 @@ window.RPG.Game = (function () {
       else if (mode === 'shop') closeShop();
       else if (mode === 'help') closeHelp();
       else if (mode === 'dialog') advanceDialog();
+      else if (mode === 'battle') {
+        const subBox = document.getElementById('battle-sub-cmds');
+        if (subBox && !subBox.classList.contains('hidden')) {
+          const btns = subBox.querySelectorAll('.sub-cmd-btn');
+          if (btns.length > 0) btns[btns.length - 1].click();
+        }
+      }
     }
 
     window.addEventListener('keydown', (e) => {
@@ -1418,7 +1448,7 @@ window.RPG.Game = (function () {
       returnToTitle();
     });
 
-    // Smooth Touch-Drag & Pointer D-Pad (glide thumb seamlessly across directions)
+    // Smooth Touch + Pointer Analog / D-Pad (tap arrows OR drag from center knob)
     const dpadBtns = {
       up: document.querySelector('.pad-btn[data-dir="up"]'),
       down: document.querySelector('.pad-btn[data-dir="down"]'),
@@ -1427,80 +1457,153 @@ window.RPG.Game = (function () {
     };
 
     let activeDpadDir = null;
-    let dpadPointerId = null;
+    let dpadActive = false;
+    let dpadTouchId = null;
+    let navRepeatTimer = null;
+
+    function stopNavRepeat() {
+      if (navRepeatTimer) {
+        clearInterval(navRepeatTimer);
+        navRepeatTimer = null;
+      }
+    }
+
+    function setKnobPosition(kx, ky) {
+      if (!els.analogKnob) return;
+      els.analogKnob.style.transform = `translate(${kx}px, ${ky}px)`;
+    }
 
     function setDpadDirection(dir) {
       if (activeDpadDir === dir) return;
       keys.up = keys.down = keys.left = keys.right = false;
       Object.values(dpadBtns).forEach((b) => b && b.classList.remove('pressed'));
+      stopNavRepeat();
       activeDpadDir = dir;
       if (dir) {
         keys[dir] = true;
         if (dpadBtns[dir]) dpadBtns[dir].classList.add('pressed');
         if (navigator.vibrate) navigator.vibrate(8);
         handleNavDirection(dir);
+        if (mode !== 'explore') {
+          navRepeatTimer = setInterval(() => {
+            if (activeDpadDir && mode !== 'explore') handleNavDirection(activeDpadDir);
+          }, 280);
+        }
       }
     }
 
-    function dirFromPoint(clientX, clientY) {
+    function updateAnalogFromPoint(clientX, clientY) {
       const rect = els.touchDpad.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
       const dx = clientX - cx;
       const dy = clientY - cy;
       const dist = Math.hypot(dx, dy);
-      if (dist < rect.width * 0.14) return null; // center deadzone
-      return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      const maxR = Math.min(rect.width, rect.height) * 0.24;
+
+      if (dist > 0) {
+        const clamped = Math.min(dist, maxR);
+        setKnobPosition((dx / dist) * clamped, (dy / dist) * clamped);
+      } else {
+        setKnobPosition(0, 0);
+      }
+
+      if (dist < 11) {
+        setDpadDirection(null);
+        return;
+      }
+      const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      setDpadDirection(dir);
+    }
+
+    function resetAnalog() {
+      dpadActive = false;
+      dpadTouchId = null;
+      setKnobPosition(0, 0);
+      setDpadDirection(null);
     }
 
     if (els.touchDpad) {
-      els.touchDpad.addEventListener('pointerdown', (e) => {
+      // Touch events (primary on mobile Android/iOS browsers)
+      els.touchDpad.addEventListener('touchstart', (e) => {
         e.preventDefault();
         Audio.unlock();
-        if (e.target.id === 'btn-pad-action') {
-          if (navigator.vibrate) navigator.vibrate(12);
-          handlePrimaryAction();
-          return;
-        }
-        dpadPointerId = e.pointerId;
-        els.touchDpad.setPointerCapture?.(e.pointerId);
-        const dir = e.target.dataset.dir || dirFromPoint(e.clientX, e.clientY);
-        setDpadDirection(dir);
-      });
+        const t = e.changedTouches[0];
+        if (!t) return;
+        dpadActive = true;
+        dpadTouchId = t.identifier;
+        updateAnalogFromPoint(t.clientX, t.clientY);
+      }, { passive: false });
 
-      els.touchDpad.addEventListener('pointermove', (e) => {
-        if (dpadPointerId === null || e.pointerId !== dpadPointerId) return;
+      els.touchDpad.addEventListener('touchmove', (e) => {
+        if (!dpadActive) return;
         e.preventDefault();
-        setDpadDirection(dirFromPoint(e.clientX, e.clientY));
-      });
+        for (let i = 0; i < e.touches.length; i++) {
+          if (e.touches[i].identifier === dpadTouchId) {
+            updateAnalogFromPoint(e.touches[i].clientX, e.touches[i].clientY);
+            break;
+          }
+        }
+      }, { passive: false });
 
-      const releaseDpad = (e) => {
-        if (dpadPointerId !== null && e.pointerId !== dpadPointerId) return;
-        dpadPointerId = null;
-        setDpadDirection(null);
+      const onTouchEnd = (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === dpadTouchId) {
+            resetAnalog();
+            break;
+          }
+        }
       };
-      els.touchDpad.addEventListener('pointerup', releaseDpad);
-      els.touchDpad.addEventListener('pointercancel', releaseDpad);
-      els.touchDpad.addEventListener('lostpointercapture', () => {
-        dpadPointerId = null;
-        setDpadDirection(null);
+      els.touchDpad.addEventListener('touchend', onTouchEnd, { passive: false });
+      els.touchDpad.addEventListener('touchcancel', onTouchEnd, { passive: false });
+
+      // Mouse fallback for desktop testing
+      els.touchDpad.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        Audio.unlock();
+        dpadActive = true;
+        updateAnalogFromPoint(e.clientX, e.clientY);
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!dpadActive || dpadTouchId !== null) return;
+        updateAnalogFromPoint(e.clientX, e.clientY);
+      });
+      window.addEventListener('mouseup', () => {
+        if (!dpadActive || dpadTouchId !== null) return;
+        resetAnalog();
       });
     }
 
-    const triggerA = (e) => {
-      if (e) e.preventDefault();
-      Audio.unlock();
-      if (navigator.vibrate) navigator.vibrate(12);
-      handlePrimaryAction();
+    const bindActionBtn = (id, fn) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      let handledTouch = false;
+      btn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        handledTouch = true;
+        btn.classList.add('pressed');
+        Audio.unlock();
+        if (navigator.vibrate) navigator.vibrate(12);
+        fn();
+      }, { passive: false });
+      btn.addEventListener('touchend', () => btn.classList.remove('pressed'));
+      btn.addEventListener('touchcancel', () => btn.classList.remove('pressed'));
+      btn.addEventListener('mousedown', (e) => {
+        if (handledTouch) {
+          handledTouch = false;
+          return;
+        }
+        e.preventDefault();
+        btn.classList.add('pressed');
+        Audio.unlock();
+        fn();
+      });
+      btn.addEventListener('mouseup', () => btn.classList.remove('pressed'));
+      btn.addEventListener('mouseleave', () => btn.classList.remove('pressed'));
     };
-    const triggerB = (e) => {
-      if (e) e.preventDefault();
-      Audio.unlock();
-      if (navigator.vibrate) navigator.vibrate(10);
-      handleSecondaryAction();
-    };
-    document.getElementById('btn-action-a').addEventListener('pointerdown', triggerA);
-    document.getElementById('btn-action-b').addEventListener('pointerdown', triggerB);
+
+    bindActionBtn('btn-action-a', handlePrimaryAction);
+    bindActionBtn('btn-action-b', handleSecondaryAction);
   }
 
   function init() {

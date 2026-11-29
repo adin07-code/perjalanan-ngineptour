@@ -143,6 +143,9 @@ window.RPG.Battle = (function () {
   function showMainCmds() {
     els.subCmds.classList.add('hidden');
     els.mainCmds.classList.remove('hidden');
+    const btns = [...els.mainCmds.querySelectorAll('.cmd-btn')];
+    btns.forEach((b) => b.classList.remove('selected'));
+    if (btns[0]) btns[0].classList.add('selected');
     syncUI();
   }
 
@@ -188,6 +191,8 @@ window.RPG.Battle = (function () {
       showMainCmds();
     });
     els.subCmds.appendChild(back);
+    const firstEnabled = els.subCmds.querySelector('.sub-cmd-btn:not(:disabled)');
+    if (firstEnabled) firstEnabled.classList.add('selected');
   }
 
   function openItemMenu() {
@@ -225,6 +230,8 @@ window.RPG.Battle = (function () {
       showMainCmds();
     });
     els.subCmds.appendChild(back);
+    const firstEnabled = els.subCmds.querySelector('.sub-cmd-btn:not(:disabled)');
+    if (firstEnabled) firstEnabled.classList.add('selected');
   }
 
   function getHeroAtk() {

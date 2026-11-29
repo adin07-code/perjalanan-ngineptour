@@ -614,7 +614,8 @@ body {
   transition: all 0.1s ease;
 }
 
-.cmd-btn:hover:not(:disabled) {
+.cmd-btn:hover:not(:disabled),
+.cmd-btn.selected:not(:disabled) {
   background: rgba(255, 209, 102, 0.22);
   border-color: var(--rpg-gold);
   color: var(--rpg-gold);
@@ -653,7 +654,8 @@ body {
   cursor: pointer;
 }
 
-.sub-cmd-btn:hover:not(:disabled) {
+.sub-cmd-btn:hover:not(:disabled),
+.sub-cmd-btn.selected:not(:disabled) {
   background: rgba(255, 209, 102, 0.22);
   border-color: var(--rpg-gold);
   color: var(--rpg-gold);
@@ -888,25 +890,29 @@ body {
 }
 
 .dpad {
+  position: relative;
   display: grid;
-  grid-template-columns: 38px 38px 38px;
-  grid-template-rows: 34px 34px 34px;
+  grid-template-columns: 40px 40px 40px;
+  grid-template-rows: 40px 40px 40px;
   gap: 2px;
   touch-action: none;
+  background: radial-gradient(circle, rgba(25, 34, 68, 0.75) 0%, rgba(12, 16, 36, 0.45) 70%);
+  border-radius: 50%;
+  padding: 4px;
 }
 
 .pad-btn {
   background: #232d54;
   color: #dbe4ff;
   border: 2px solid #5366a8;
-  border-radius: 5px;
+  border-radius: 6px;
   font-size: 13px;
   cursor: pointer;
   touch-action: none;
+  pointer-events: none;
   transition: background 0.06s ease, transform 0.06s ease;
 }
 
-.pad-btn:active,
 .pad-btn.pressed {
   background: var(--rpg-gold);
   color: #0b0d17;
@@ -916,9 +922,32 @@ body {
 
 .pad-btn.up { grid-column: 2; grid-row: 1; }
 .pad-btn.left { grid-column: 1; grid-row: 2; }
-.pad-btn.center { grid-column: 2; grid-row: 2; background: #171e38; }
 .pad-btn.right { grid-column: 3; grid-row: 2; }
 .pad-btn.down { grid-column: 2; grid-row: 3; }
+
+.analog-center {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 21, 44, 0.9);
+  border: 2px solid #445796;
+  border-radius: 50%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.analog-knob {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffe699, #d99b26 70%, #8a5a0a 100%);
+  border: 2px solid #fff6d6;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+  transition: transform 0.06s ease-out;
+  pointer-events: none;
+}
 
 .center-dock {
   display: flex;
