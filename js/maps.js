@@ -118,7 +118,7 @@ window.RPG.Maps = (function () {
           dir: 'left',
           type: 'talk',
           dialog: [
-            'Hati-hati di luar sana, Kael! Hutan Zamrud sekarang dipenuhi Slime, Goblin, dan Serigala.',
+            'Hati-hati di luar sana, {name}! Hutan Zamrud sekarang dipenuhi Slime, Goblin, dan Serigala.',
             'Jika HP mulai menipis, kembalilah ke Penginapan Lyra atau gunakan sihir Sembuh dari menu!'
           ]
         }

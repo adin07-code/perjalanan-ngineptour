@@ -881,6 +881,74 @@ body {
   line-height: 1.35;
 }
 
+/* ---------- Nickname Creation Modal ---------- */
+.nickname-container {
+  width: 100%;
+  max-width: 390px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+}
+
+.nickname-title {
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  color: var(--rpg-gold);
+  line-height: 1.4;
+}
+
+.nickname-sub {
+  font-size: 18px;
+  color: #dce6ff;
+}
+
+.nickname-input {
+  width: 100%;
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  text-align: center;
+  color: #fff;
+  background: rgba(7, 11, 28, 0.9);
+  border: 2px solid var(--rpg-gold);
+  border-radius: 5px;
+  padding: 10px 12px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.nickname-input::placeholder {
+  color: #6b7db3;
+  font-size: 10px;
+}
+
+.nickname-presets {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.preset-chip {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #dbe4ff;
+  border: 1px solid #8ea8f0;
+  border-radius: 4px;
+  padding: 5px 8px;
+  cursor: pointer;
+}
+
+.preset-chip:hover,
+.preset-chip:active {
+  background: rgba(255, 209, 102, 0.25);
+  border-color: var(--rpg-gold);
+  color: var(--rpg-gold);
+}
+
 /* ---------- Screen FX ---------- */
 #screen-fx {
   position: absolute;
@@ -1728,6 +1796,24 @@ kbd {
   .info-panel,
   .help-section ul {
     font-size: 16px;
+  }
+
+  .nickname-container {
+    padding: 10px 14px;
+    gap: 6px;
+  }
+
+  .nickname-title {
+    font-size: 9.5px;
+  }
+
+  .nickname-sub {
+    font-size: 15px;
+  }
+
+  .nickname-input {
+    font-size: 11px;
+    padding: 7px 10px;
   }
 
   /* Side-by-Side Handheld Controls (Left D-Pad, Right A/B) */

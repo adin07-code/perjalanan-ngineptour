@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <link rel="stylesheet" href="css/style.css?v=10" />
+  <link rel="stylesheet" href="css/style.css?v=11" />
 </head>
 <body>
   <!-- Mobile Portrait Rotate Prompt (encourages horizontal / landscape play) -->
@@ -227,6 +227,32 @@
           </div>
         </div>
 
+        <!-- Nickname Creation Modal (during Prologue) -->
+        <div id="nickname-modal" class="modal-overlay hidden">
+          <form id="nickname-form" class="nickname-container rpg-box">
+            <div class="nickname-title">✨ SIAPA NAMAMU, PETUALANG?</div>
+            <p class="nickname-sub">Masukkan nickname pahlawanmu (maks. 12 huruf):</p>
+            <input
+              id="nickname-input"
+              type="text"
+              maxlength="12"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Ketik nama kamu..."
+              class="nickname-input"
+            />
+            <div class="nickname-presets">
+              <button type="button" class="preset-chip" data-name="Kael">Kael</button>
+              <button type="button" class="preset-chip" data-name="Adin">Adin</button>
+              <button type="button" class="preset-chip" data-name="Aria">Aria</button>
+              <button type="button" class="preset-chip" data-name="Raka">Raka</button>
+            </div>
+            <button id="btn-confirm-nickname" type="submit" class="menu-choice active" style="text-align:center;">
+              ▶ KONFIRMASI NAMA
+            </button>
+          </form>
+        </div>
+
         <!-- Game Over / Ending Screen -->
         <div id="end-screen" class="overlay-screen hidden">
           <div id="end-icon" class="title-emblem">💀</div>
@@ -287,11 +313,11 @@
   </div>
 
   <!-- Scripts loaded in deterministic order (works both on file:// and http://) -->
-  <script src="js/audio.js?v=10"></script>
-  <script src="js/sprites.js?v=10"></script>
-  <script src="js/data.js?v=10"></script>
-  <script src="js/maps.js?v=10"></script>
-  <script src="js/battle.js?v=10"></script>
-  <script src="js/game.js?v=10"></script>
+  <script src="js/audio.js?v=11"></script>
+  <script src="js/sprites.js?v=11"></script>
+  <script src="js/data.js?v=11"></script>
+  <script src="js/maps.js?v=11"></script>
+  <script src="js/battle.js?v=11"></script>
+  <script src="js/game.js?v=11"></script>
 </body>
 </html>

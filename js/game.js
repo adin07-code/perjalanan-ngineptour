@@ -18,10 +18,12 @@ window.RPG.Game = (function () {
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
 
-  // Game modes: 'title' | 'explore' | 'dialog' | 'battle' | 'pause' | 'shop' | 'help' | 'end'
+  // Game modes: 'title' | 'prologue' | 'nickname' | 'explore' | 'dialog' | 'battle' | 'pause' | 'shop' | 'help' | 'end' | 'exit'
   let mode = 'title';
   let prevModeBeforeHelp = 'title';
   let frameTick = 0;
+  let prologueActive = false;
+  let prologueShowHero = false;
 
   // Player & World State
   let state = null;
@@ -109,6 +111,9 @@ window.RPG.Game = (function () {
     btnCloseShop: document.getElementById('btn-close-shop'),
     helpModal: document.getElementById('help-modal'),
     btnCloseHelp: document.getElementById('btn-close-help'),
+    nicknameModal: document.getElementById('nickname-modal'),
+    nicknameForm: document.getElementById('nickname-form'),
+    nicknameInput: document.getElementById('nickname-input'),
     endScreen: document.getElementById('end-screen'),
     endIcon: document.getElementById('end-icon'),
     endTitle: document.getElementById('end-title'),
@@ -225,28 +230,97 @@ window.RPG.Game = (function () {
     }, 2600);
   }
 
-  // ---------- START / LOAD FLOW ----------
+  // ---------- START / PROLOGUE / LOAD FLOW ----------
   function startNewGame() {
     Audio.unlock();
     Audio.sfx('confirm');
     state = createFreshState();
+    startPrologue();
+  }
+
+  function startPrologue() {
+    prologueActive = true;
+    prologueShowHero = false;
+    els.titleScreen.classList.add('hidden');
+    els.endScreen.classList.add('hidden');
+    if (els.exitScreen) els.exitScreen.classList.add('hidden');
+    els.helpModal.classList.add('hidden');
+    els.exploreHud.classList.add('hidden');
+    flashScreen('#0b1026', 280);
+    Audio.playBGM('village');
+
+    openDialog(
+      [
+        {
+          speaker: 'Tetua Aldric',
+          text: 'Selamat datang, pengembara muda... Namaku Tetua Aldric, penjaga Desa Eldoria.'
+        },
+        {
+          speaker: 'Tetua Aldric',
+          text: 'Dahulu Dunia NginepTour hidup damai di bawah sinar Kristal Cahaya. Namun Raja Iblis Malakor bangkit di utara dan menebar kegelapan.'
+        },
+        {
+          speaker: 'Tetua Aldric',
+          text: 'Kami menantikan seorang pahlawan pemberani untuk menyelamatkan negeri ini. Sebelum perjalananmu dimulai, siapa namamu?'
+        }
+      ],
+      () => openNicknameModal()
+    );
+  }
+
+  function openNicknameModal() {
+    mode = 'nickname';
+    els.nicknameModal.style.zIndex = '999';
+    els.nicknameModal.classList.remove('hidden');
+    els.nicknameInput.value = '';
+    setTimeout(() => els.nicknameInput.focus(), 80);
+  }
+
+  function confirmNickname(rawName) {
+    const cleaned = (rawName || '').trim().replace(/\s+/g, ' ').slice(0, 12);
+    state.hero.name = cleaned || 'Kael';
+    prologueShowHero = true;
+    els.nicknameModal.classList.add('hidden');
+    Audio.sfx('levelup');
     saveGame();
-    enterWorld(true);
+
+    openDialog(
+      [
+        {
+          speaker: 'Tetua Aldric',
+          text: `Ah, jadi namamu ${state.hero.name}! Sungguh nama yang gagah dan penuh harapan!`
+        },
+        {
+          speaker: 'Tetua Aldric',
+          text: `Bangunlah di Desa Eldoria, ${state.hero.name}. Temui aku di dekat air mancur pusat desa untuk menerima bekal dan misi pertamamu!`
+        }
+      ],
+      () => {
+        prologueActive = false;
+        prologueShowHero = false;
+        flashScreen('#ffffff', 280);
+        enterWorld(false);
+      }
+    );
   }
 
   function continueGame() {
     Audio.unlock();
     if (!loadGame()) return;
     Audio.sfx('confirm');
+    prologueActive = false;
     enterWorld(false);
   }
 
   function enterWorld(isIntro) {
+    prologueActive = false;
     els.titleScreen.classList.add('hidden');
     els.endScreen.classList.add('hidden');
+    if (els.exitScreen) els.exitScreen.classList.add('hidden');
     els.helpModal.classList.add('hidden');
     els.pauseMenu.classList.add('hidden');
     els.shopModal.classList.add('hidden');
+    els.nicknameModal.classList.add('hidden');
     els.exploreHud.classList.remove('hidden');
     mode = 'explore';
     loadMap(state.mapId, state.x, state.y, state.dir, false);
@@ -466,6 +540,7 @@ window.RPG.Game = (function () {
   }
 
   function handleNPC(npc) {
+    const heroName = state.hero.name || 'Kael';
     if (npc.type === 'elder') {
       if (state.questId === 'talk_elder') {
         state.questId = 'get_crystal';
@@ -473,7 +548,7 @@ window.RPG.Game = (function () {
         updateExploreHUD();
         Audio.sfx('chest');
         openDialog([
-          { speaker: npc.name, text: 'Syukurlah kau datang, Kael! Kegelapan dari utara semakin menguat setiap hari.' },
+          { speaker: npc.name, text: `Syukurlah kau datang, ${heroName}! Kegelapan dari utara semakin menguat setiap hari.` },
           { speaker: npc.name, text: 'Raja Iblis Malakor menyegel gerbang kastilnya. Hanya Kristal Cahaya yang dapat membuka segel itu.' },
           { speaker: npc.name, text: 'Pergilah ke Hutan Zamrud di utara, lalu seberangi jembatan ke timur menuju Gua Kristal!' },
           { speaker: npc.name, text: 'Ambillah 2x Ramuan HP ini sebagai bekal awalmu. Berhati-hatilah dan tingkatkan kekuatanmu!' }
@@ -533,7 +608,7 @@ window.RPG.Game = (function () {
           {
             label: 'Lain kali saja',
             action: () => {
-              openDialog([{ speaker: npc.name, text: 'Semoga perjalananmu selalu aman, Kael!' }]);
+              openDialog([{ speaker: npc.name, text: `Semoga perjalananmu selalu aman, ${heroName}!` }]);
             }
           }
         ]
@@ -550,7 +625,12 @@ window.RPG.Game = (function () {
     }
 
     // Normal talk NPC
-    openDialog((npc.dialog || ['Halo petualang!']).map((t) => ({ speaker: npc.name, text: t })));
+    openDialog(
+      (npc.dialog || ['Halo petualang!']).map((t) => ({
+        speaker: npc.name,
+        text: t.replace(/\{name\}/g, heroName)
+      }))
+    );
   }
 
   // ---------- INVENTORY HELPERS ----------
@@ -720,7 +800,7 @@ window.RPG.Game = (function () {
       els.endIcon.textContent = '👑';
       els.endTitle.textContent = 'KEMENANGAN LEGENDARIS!';
       els.endDesc.textContent =
-        'Selamat! Kael telah menumbangkan Raja Iblis Malakor dan mengembalikan kedamaian abadi ke Dunia NginepTour!';
+        `Selamat! ${state.hero.name} telah menumbangkan Raja Iblis Malakor dan mengembalikan kedamaian abadi ke Dunia NginepTour!`;
       els.endStats.classList.remove('hidden');
       els.endStats.innerHTML = `
         <div><b>Pahlawan:</b> ${state.hero.name} (Level ${state.hero.lv})</div>
@@ -1084,6 +1164,8 @@ window.RPG.Game = (function () {
   }
 
   function returnToTitle() {
+    prologueActive = false;
+    prologueShowHero = false;
     mode = 'title';
     els.exploreHud.classList.add('hidden');
     els.endScreen.classList.add('hidden');
@@ -1092,12 +1174,15 @@ window.RPG.Game = (function () {
     els.helpModal.classList.add('hidden');
     els.pauseMenu.classList.add('hidden');
     els.shopModal.classList.add('hidden');
+    if (els.nicknameModal) els.nicknameModal.classList.add('hidden');
     els.titleScreen.classList.remove('hidden');
     updateContinueButton();
     Audio.playBGM('title');
   }
 
   function exitGame() {
+    prologueActive = false;
+    prologueShowHero = false;
     mode = 'exit';
     Audio.sfx('cancel');
     Audio.stopBGM();
@@ -1108,6 +1193,7 @@ window.RPG.Game = (function () {
     els.helpModal.classList.add('hidden');
     els.pauseMenu.classList.add('hidden');
     els.shopModal.classList.add('hidden');
+    if (els.nicknameModal) els.nicknameModal.classList.add('hidden');
     if (els.exitScreen) els.exitScreen.classList.remove('hidden');
 
     // Exit fullscreen & unlock orientation cleanly on mobile
@@ -1217,7 +1303,58 @@ window.RPG.Game = (function () {
     }
   }
 
-  // ---------- TITLE CANVAS BACKGROUND ----------
+  // ---------- PROLOGUE & TITLE CANVAS BACKGROUNDS ----------
+  function renderPrologueScene() {
+    const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    grad.addColorStop(0, '#090e26');
+    grad.addColorStop(0.6, '#162554');
+    grad.addColorStop(1, '#0b1024');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Floating magical fireflies / stars
+    for (let i = 0; i < 40; i++) {
+      const sx = (i * 89 + Math.floor(frameTick * 0.2)) % canvas.width;
+      const sy = (i * 47 + Math.sin(frameTick * 0.03 + i) * 6 + canvas.height) % (canvas.height - 100);
+      const alpha = 0.25 + Math.abs(Math.sin(frameTick * 0.04 + i)) * 0.7;
+      ctx.fillStyle = i % 3 === 0 ? `rgba(128, 255, 219, ${alpha})` : `rgba(255, 218, 121, ${alpha})`;
+      ctx.fillRect(sx, sy, 3, 3);
+    }
+
+    // Spotlight floor glow
+    const spotY = 262;
+    ctx.fillStyle = 'rgba(76, 201, 240, 0.16)';
+    ctx.beginPath();
+    ctx.ellipse(canvas.width / 2, spotY, prologueShowHero ? 155 : 95, 28, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 209, 102, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    const bob = Math.sin(frameTick * 0.07) * 3;
+    const elderX = prologueShowHero ? canvas.width / 2 - 115 : canvas.width / 2 - 48;
+    Sprites.drawCharacter(ctx, elderX, 158 + bob, 96, 'elder', 'down', 0);
+
+    // Elder nameplate
+    ctx.font = 'bold 11px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#000';
+    ctx.fillText('Tetua Aldric', elderX + 49, 146 + bob);
+    ctx.fillStyle = '#ffd166';
+    ctx.fillText('Tetua Aldric', elderX + 48, 145 + bob);
+
+    // Show Hero sprite beside Elder after choosing nickname
+    if (prologueShowHero && state) {
+      const heroX = canvas.width / 2 + 25;
+      Sprites.drawCharacter(ctx, heroX, 166 - bob, 88, 'hero', 'down', Math.floor(frameTick / 20) % 2);
+      ctx.fillStyle = '#000';
+      ctx.fillText(state.hero.name, heroX + 45, 154 - bob);
+      ctx.fillStyle = '#80ffdb';
+      ctx.fillText(state.hero.name, heroX + 44, 153 - bob);
+    }
+    ctx.textAlign = 'left';
+  }
+
   function renderTitleBackground() {
     ctx.fillStyle = '#0b1026';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1248,8 +1385,9 @@ window.RPG.Game = (function () {
         else if (keys.right) tryMove('right');
       }
       renderWorld();
-    } else if (mode === 'dialog' || mode === 'pause' || mode === 'shop' || mode === 'help') {
-      if (state) renderWorld();
+    } else if (mode === 'dialog' || mode === 'pause' || mode === 'shop' || mode === 'help' || mode === 'nickname') {
+      if (prologueActive) renderPrologueScene();
+      else if (state && currentMap) renderWorld();
       else renderTitleBackground();
 
       if (mode === 'dialog' && dialogCurrent) {
@@ -1354,6 +1492,8 @@ window.RPG.Game = (function () {
         activeBtn.click();
       } else if (mode === 'exit') {
         if (els.btnReenterGame) els.btnReenterGame.click();
+      } else if (mode === 'nickname') {
+        confirmNickname(els.nicknameInput.value);
       } else if (mode === 'help') {
         closeHelp();
       }
@@ -1376,6 +1516,10 @@ window.RPG.Game = (function () {
 
     window.addEventListener('keydown', (e) => {
       Audio.unlock();
+      // Do not hijack keys while typing nickname in input box
+      if (mode === 'nickname' || (document.activeElement && document.activeElement.tagName === 'INPUT')) {
+        return;
+      }
       const k = e.key.toLowerCase();
 
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
@@ -1418,6 +1562,22 @@ window.RPG.Game = (function () {
     els.dialogBox.addEventListener('click', (e) => {
       if (e.target.classList.contains('dialog-choice-btn')) return;
       advanceDialog();
+    });
+
+    if (els.nicknameForm) {
+      els.nicknameForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        Audio.unlock();
+        confirmNickname(els.nicknameInput.value);
+      });
+    }
+    document.querySelectorAll('.preset-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        Audio.unlock();
+        Audio.sfx('select');
+        els.nicknameInput.value = chip.dataset.name || '';
+        els.nicknameInput.focus();
+      });
     });
 
     // Title buttons
