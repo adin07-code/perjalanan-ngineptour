@@ -53,54 +53,121 @@ window.RPG.Renderer3D = (function () {
 
   const HERO_PAL = {
     knight: {
-      hair: 0x56a8f5, hairDark: 0x2c6eb8, eyeHex: '#1b85e5', eyeSub: '#9ae6ff',
-      outfit: 0x2a5cb8, outfitTrim: 0xf4c44e, armor: 0xdce4f0, cloak: 0xd63c48,
-      boot: 0x6b4226, skin: 0xffe0c8, elf: false, weapon: 'sword'
+      // Metallic Golden Sunburst Paladin Armor (Reference Image 2 Top-Left)
+      hair: 0x4a2e1f, hairDark: 0x2e1b12, eyeHex: '#3d2417', eyeSub: '#c98a55',
+      outfit: 0xc9921c, outfitTrim: 0xffe27a, armor: 0xe6b42e, armorMetal: 0.72, armorRough: 0.26,
+      cloak: 0xb82e38, boot: 0x996914, skin: 0xffe0c8, elf: false, weapon: 'sword', sunCrest: 0xfff0a3
     },
     elf: {
-      hair: 0xdce5f2, hairDark: 0x9aa8bf, eyeHex: '#1fb5a3', eyeSub: '#a8ffee',
-      outfit: 0x208c7d, outfitTrim: 0xe8d080, armor: 0xcfe8e5, cloak: 0x38b6c9,
-      boot: 0x5c3c28, skin: 0xffe6d4, elf: true, weapon: 'crystal'
+      // Metallic Emerald-Leaf Armor (Reference Image 2 Top-Middle)
+      hair: 0x4a2e1f, hairDark: 0x2e1b12, eyeHex: '#1b8a4b', eyeSub: '#8ff5b5',
+      outfit: 0x166e40, outfitTrim: 0xf4cc4e, armor: 0x22a85f, armorMetal: 0.62, armorRough: 0.28,
+      cloak: 0x1e8a4e, boot: 0x156338, skin: 0xffe4d0, elf: true, weapon: 'crystal', sunCrest: 0xffe066
     },
     ninja: {
-      hair: 0x30364a, hairDark: 0x191d29, eyeHex: '#e63956', eyeSub: '#ff9eb0',
-      outfit: 0x22283d, outfitTrim: 0xf0b44c, armor: 0x3b4259, cloak: 0xc9303e,
-      boot: 0x1f222e, skin: 0xffdfc8, elf: false, weapon: 'blade'
+      // Obsidian Violet-Rune Armor (Reference Image 2 Bottom-Right)
+      hair: 0x3b2419, hairDark: 0x21130d, eyeHex: '#9d4edd', eyeSub: '#e0aaff',
+      outfit: 0x171422, outfitTrim: 0xb54cff, armor: 0x231e33, armorMetal: 0.75, armorRough: 0.24,
+      cloak: 0x3c1053, boot: 0x14111d, skin: 0xffdfc8, elf: false, weapon: 'blade', runeGlow: 0xb54cff
     },
     mage: {
-      hair: 0xf598c8, hairDark: 0xc46094, eyeHex: '#c8429e', eyeSub: '#ffd1f0',
-      outfit: 0x4b2a78, outfitTrim: 0xf5c851, armor: 0xebe3f7, cloak: 0xe8619e,
-      boot: 0x422659, skin: 0xffe4d2, elf: true, weapon: 'staff'
+      // Pristine White-Gold Angelic Armor (Reference Image 2 Center & Top-Right)
+      hair: 0xdce4f0, hairDark: 0x9c72c9, eyeHex: '#6c4bc4', eyeSub: '#ffd166',
+      outfit: 0xf5f2eb, outfitTrim: 0xe8b938, armor: 0xffffff, armorMetal: 0.45, armorRough: 0.25,
+      cloak: 0xf5d76e, boot: 0xf0ece1, skin: 0xffe6d5, elf: false, weapon: 'staff', sunCrest: 0xffd166
     }
   };
 
   const NPC_PAL = {
     elder: {
-      hair: 0xe8edf5, hairDark: 0xaab4c7, eyeHex: '#3c7fb5', eyeSub: '#b8e2ff',
-      outfit: 0x58408a, outfitTrim: 0xf4c44e, armor: 0xd6cce8, cloak: 0x7152b3,
-      boot: 0x4d3320, skin: 0xf7d4b8, beard: true, weapon: 'staff'
+      // Jade-Green Sage Robe + White Topknot Bun (Reference Image 1 Top-Left)
+      hair: 0xeef2f7, hairDark: 0xb2bdcc, eyeHex: '#3d3028', eyeSub: '#8c7566',
+      outfit: 0x2b8a4e, outfitTrim: 0xe8be46, armor: 0x45ad6a, armorMetal: 0.15, armorRough: 0.65,
+      cloak: 0x7f3d26, boot: 0x54331d, skin: 0xf7d6bc, topknot: true, beard: true, weapon: 'staff'
     },
     merchant: {
-      hair: 0x875029, hairDark: 0x522d14, eyeHex: '#2a9d8f', eyeSub: '#a3f0e4',
-      outfit: 0x9c6e2c, outfitTrim: 0xf5d678, armor: 0xd9c7a3, cloak: 0x2a9d8f,
-      boot: 0x57341c, skin: 0xffdfc6
+      hair: 0x6b3e24, hairDark: 0x422312, eyeHex: '#3a2518', eyeSub: '#a87c5b',
+      outfit: 0x8f552d, outfitTrim: 0xf0c858, armor: 0xf2e4cc, armorMetal: 0.1, armorRough: 0.75,
+      cloak: 0x2b7a52, boot: 0x57341c, skin: 0xffdfc6
     },
     innkeeper: {
-      hair: 0xe68473, hairDark: 0xb05343, eyeHex: '#d65a47', eyeSub: '#ffc4b8',
-      outfit: 0xd97248, outfitTrim: 0xf7d77e, armor: 0xfff0dc, cloak: 0xf4a261,
-      boot: 0x6b3f26, skin: 0xffe5d4, elf: true, female: true
+      // Cute Brown Hair + White Headband + Tavern Apron (Reference Image 1 Top-Middle)
+      hair: 0x6b3e26, hairDark: 0x422214, eyeHex: '#4a2b1a', eyeSub: '#b88261',
+      outfit: 0xe8d7ba, outfitTrim: 0x8c552e, armor: 0x2a314a, armorMetal: 0.05, armorRough: 0.75,
+      cloak: 0xf5ebd8, boot: 0x613820, skin: 0xffe5d4, headband: true, female: true
     },
     guard: {
-      hair: 0x9aa8b8, hairDark: 0x5c6978, eyeHex: '#2f7ec4', eyeSub: '#b0dcff',
-      outfit: 0x4f6480, outfitTrim: 0xe5c158, armor: 0xcbd5e1, cloak: 0x357abd,
-      boot: 0x333c4a, skin: 0xf7d6be, weapon: 'sword'
+      hair: 0x593622, hairDark: 0x331d12, eyeHex: '#2f5e8c', eyeSub: '#9ec8f0',
+      outfit: 0x3f4c63, outfitTrim: 0xe5c158, armor: 0xd4dce8, armorMetal: 0.68, armorRough: 0.28,
+      cloak: 0x2f6cb5, boot: 0x2d3542, skin: 0xf7d6be, weapon: 'sword'
     },
     boss: {
-      hair: 0x3b185f, hairDark: 0x19082b, eyeHex: '#ffbe0b', eyeSub: '#fff3a1',
-      outfit: 0x350e5c, outfitTrim: 0xff2a6d, armor: 0x1f0a38, cloak: 0x9e0e34,
-      boot: 0x140724, skin: 0xd2b3ed, horns: true, weapon: 'blade'
+      hair: 0x26103d, hairDark: 0x11051f, eyeHex: '#ffbe0b', eyeSub: '#fff3a1',
+      outfit: 0x1d0b30, outfitTrim: 0xff2a6d, armor: 0x2b1245, armorMetal: 0.78, armorRough: 0.24,
+      cloak: 0x8f0d30, boot: 0x12061f, skin: 0xd2b3ed, horns: true, runeGlow: 0xff2a6d, weapon: 'blade'
     }
   };
+
+  // Optional GLTF/GLB Custom 3D Model Support (drop Meshy.ai / Tripo3D .glb into assets/models/)
+  const glbCache = {};
+  const activeMixers = [];
+  let gltfLoader = null;
+
+  function getModelKey(style, heroClass, gender) {
+    if (style === 'hero') return `${heroClass || 'knight'}_${gender || 'male'}`;
+    if (HERO_PAL[style]) return `${style}_${gender || 'male'}`;
+    return style;
+  }
+
+  function tryAttachGLB(root, proceduralPelvis, style, heroClass, gender) {
+    if (!window.THREE || !THREE.GLTFLoader) return;
+    const key = getModelKey(style, heroClass, gender);
+    if (glbCache[key] === 'missing') return;
+    if (!gltfLoader) gltfLoader = new THREE.GLTFLoader();
+
+    const attachScene = (gltf) => {
+      const model = gltf.scene.clone(true);
+      const box = new THREE.Box3().setFromObject(model);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const h = Math.max(0.01, size.y);
+      const sc = 1.75 / h;
+      model.scale.setScalar(sc);
+      box.setFromObject(model);
+      model.position.y = -box.min.y;
+      model.traverse((n) => {
+        if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; }
+      });
+      proceduralPelvis.visible = false;
+      root.add(model);
+      if (gltf.animations && gltf.animations.length > 0) {
+        const mixer = new THREE.AnimationMixer(model);
+        const clip = gltf.animations[0];
+        mixer.clipAction(clip).play();
+        activeMixers.push(mixer);
+        root.userData.glbMixer = mixer;
+      }
+      root.userData.glbModel = model;
+    };
+
+    if (glbCache[key] && glbCache[key] !== 'loading') {
+      attachScene(glbCache[key]);
+      return;
+    }
+    if (glbCache[key] === 'loading') return;
+    glbCache[key] = 'loading';
+    gltfLoader.load(
+      `assets/models/${key}.glb`,
+      (gltf) => {
+        glbCache[key] = gltf;
+        attachScene(gltf);
+      },
+      undefined,
+      () => {
+        glbCache[key] = 'missing';
+      }
+    );
+  }
 
   function init(canvasEl) {
     if (!window.THREE || !canvasEl) return false;
@@ -402,14 +469,14 @@ window.RPG.Renderer3D = (function () {
     const pelvis = new THREE.Group(); // moves up/down with walk bounce
     root.add(pelvis);
 
-    const outfitMat = mat(pal.outfit, { roughness: 0.55 });
-    const armorMat = mat(pal.armor, { roughness: 0.35, metalness: 0.35 });
-    const trimMat = mat(pal.outfitTrim, { roughness: 0.3, metalness: 0.55 });
-    const bootMat = mat(pal.boot, { roughness: 0.6 });
+    const outfitMat = mat(pal.outfit, { roughness: pal.armorRough !== undefined ? pal.armorRough + 0.12 : 0.55, metalness: (pal.armorMetal || 0.1) * 0.65 });
+    const armorMat = mat(pal.armor, { roughness: pal.armorRough !== undefined ? pal.armorRough : 0.3, metalness: pal.armorMetal !== undefined ? pal.armorMetal : 0.45 });
+    const trimMat = mat(pal.outfitTrim, { roughness: 0.25, metalness: 0.65, emissive: pal.runeGlow || 0x000000, emissiveIntensity: pal.runeGlow ? 0.65 : 0 });
+    const bootMat = mat(pal.boot, { roughness: 0.45, metalness: (pal.armorMetal || 0.1) * 0.5 });
     const skinMat = mat(pal.skin, { roughness: 0.55 });
     const cloakMat = mat(pal.cloak, { roughness: 0.72, side: THREE.DoubleSide });
-    const hairMat = mat(pal.hair, { roughness: 0.45 });
-    const hairDarkMat = mat(pal.hairDark, { roughness: 0.55 });
+    const hairMat = mat(pal.hair, { roughness: 0.42 });
+    const hairDarkMat = mat(pal.hairDark, { roughness: 0.52 });
 
     // --- 1. ARTICULATED 3D LEGS & CUFFED FANTASY BOOTS ---
     const makeLeg = (side) => {
@@ -467,11 +534,22 @@ window.RPG.Renderer3D = (function () {
     torso.castShadow = true;
     pelvis.add(torso);
 
-    // Chest armor plate + gold belt
-    const chestPlate = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), armorMat);
-    chestPlate.scale.set(1.05, 0.85, 0.72);
+    // Chest armor plate + glowing Sunburst / Rune Crest (like Reference Image 2!)
+    const chestPlate = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 10), armorMat);
+    chestPlate.scale.set(1.08, 0.88, 0.76);
     chestPlate.position.set(0, 0.72, 0.07);
     pelvis.add(chestPlate);
+
+    if (pal.sunCrest || pal.runeGlow) {
+      const crestCol = pal.sunCrest || pal.runeGlow;
+      const crest = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.065, 0),
+        mat(crestCol, { emissive: crestCol, emissiveIntensity: 0.9, roughness: 0.2 })
+      );
+      crest.scale.set(1.1, 1.1, 0.35);
+      crest.position.set(0, 0.74, 0.23);
+      pelvis.add(crest);
+    }
 
     const belt = new THREE.Mesh(new THREE.TorusGeometry(isFemale ? 0.17 : 0.21, 0.032, 8, 18), mat(0x472d1d));
     belt.rotation.x = Math.PI / 2;
@@ -702,6 +780,22 @@ window.RPG.Renderer3D = (function () {
       });
     }
 
+    // Elder Topknot Bun (Reference Image 1 Top-Left) & Innkeeper White Headband (Top-Middle)
+    if (pal.topknot) {
+      const bun = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), hairMat);
+      bun.position.set(0, 0.44, -0.04);
+      const tie = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.024, 8, 14), trimMat);
+      tie.rotation.x = Math.PI / 2;
+      tie.position.set(0, 0.37, -0.04);
+      headGrp.add(bun, tie);
+    }
+    if (pal.headband) {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.045, 8, 24, Math.PI * 1.1), mat(0xffffff, { roughness: 0.6 }));
+      band.position.set(0, 0.14, 0.04);
+      band.rotation.z = -0.05;
+      headGrp.add(band);
+    }
+
     pelvis.add(headGrp);
 
     // Subtle ground aura ring under Hero
@@ -738,6 +832,7 @@ window.RPG.Renderer3D = (function () {
       cape, leftWing, rightWing, leftTail, rightTail, questGem,
       swingTimer: 0
     };
+    tryAttachGLB(root, pelvis, style, heroClass, gender);
     return root;
   }
 
@@ -745,6 +840,9 @@ window.RPG.Renderer3D = (function () {
   function animateChibi(chibi, walking, time, action = null) {
     if (!chibi || !chibi.userData) return;
     const u = chibi.userData;
+    if (u.glbMixer) {
+      u.glbMixer.update(1 / 60);
+    }
 
     if (u.questGem) {
       u.questGem.rotation.y += 0.05;
@@ -1164,22 +1262,41 @@ window.RPG.Renderer3D = (function () {
           tree.position.set(x, 0, y);
           activeGroup.add(tree);
         } else if (ch === 'R' || ch === 'B') {
-          const roof = new THREE.Mesh(new THREE.ConeGeometry(0.78, 0.9, 4), mat(ch === 'R' ? 0xc43c3e : 0x356cb5));
+          // Cute Fantasy Wooden Shop / Cottage Roof with timber ridge & lantern (Reference Image 1!)
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(0.84, 0.92, 4), mat(ch === 'R' ? 0x9e3238 : 0x5c4299, { roughness: 0.65 }));
           roof.rotation.y = Math.PI / 4;
-          roof.position.set(x, 1.9, y); roof.castShadow = true;
-          const base = new THREE.Mesh(new THREE.BoxGeometry(1, 1.45, 1), mat(0xe3d5be));
-          base.position.set(x, 0.72, y); base.castShadow = true;
-          activeGroup.add(base, roof);
+          roof.position.set(x, 1.92, y); roof.castShadow = true;
+          const base = new THREE.Mesh(new THREE.BoxGeometry(1, 1.48, 1), mat(0x9e6a40, { roughness: 0.8 }));
+          base.position.set(x, 0.74, y); base.castShadow = true;
+          const beam = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.14, 1.06), mat(0x5c371d));
+          beam.position.set(x, 1.46, y);
+          activeGroup.add(base, beam, roof);
+          if (ch === 'R') {
+            // Striped shop canopy awning + wooden barrel!
+            const awning = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.12, 0.55), mat(0xc93b42));
+            awning.position.set(x, 1.08, y + 0.62);
+            awning.rotation.x = 0.25;
+            activeGroup.add(awning);
+          }
         } else if (ch === 'H' || ch === 'D') {
-          const wall = new THREE.Mesh(new THREE.BoxGeometry(1, 1.45, 1), mat(0xe3d5be));
-          wall.position.set(x, 0.72, y); wall.castShadow = true;
-          activeGroup.add(wall);
+          const wall = new THREE.Mesh(new THREE.BoxGeometry(1, 1.48, 1), mat(0xdecba8, { roughness: 0.8 }));
+          wall.position.set(x, 0.74, y); wall.castShadow = true;
+          // Timber corner pillars
+          const trim = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.12, 1.04), mat(0x6b4022));
+          trim.position.set(x, 1.44, y);
+          activeGroup.add(wall, trim);
           const feat = new THREE.Mesh(
-            new THREE.BoxGeometry(ch === 'D' ? 0.48 : 0.42, ch === 'D' ? 0.85 : 0.42, 0.08),
-            ch === 'D' ? mat(0x754720) : mat(0xffd666, { emissive: 0xe6a117, emissiveIntensity: 0.45 })
+            new THREE.BoxGeometry(ch === 'D' ? 0.48 : 0.44, ch === 'D' ? 0.88 : 0.44, 0.08),
+            ch === 'D' ? mat(0x6b3f1e) : mat(0xffd666, { emissive: 0xe89b1a, emissiveIntensity: 0.6 })
           );
-          feat.position.set(x, ch === 'D' ? 0.42 : 0.78, y + 0.5);
+          feat.position.set(x, ch === 'D' ? 0.44 : 0.82, y + 0.5);
           activeGroup.add(feat);
+          if (ch === 'D') {
+            // Cute wooden crate next to doorway (Reference Image 1!)
+            const crate = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.32), mat(0x9c6234));
+            crate.position.set(x + 0.42, 0.16, y + 0.68);
+            activeGroup.add(crate);
+          }
         } else if (ch === 'F') {
           const m = new THREE.Mesh(tileBox, cobbleMat);
           m.position.set(x, 0.01, y); m.receiveShadow = true;
