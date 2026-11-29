@@ -1024,7 +1024,7 @@ kbd {
 /* =========================================================
    MOBILE PORTRAIT — Handheld Console Mode
    ========================================================= */
-@media (max-width: 680px) {
+@media (max-width: 680px) and (orientation: portrait) {
   body {
     padding:
       max(6px, env(safe-area-inset-top))
@@ -1394,31 +1394,100 @@ kbd {
   }
 }
 
+/* ---------- Mobile Portrait Rotate Prompt ---------- */
+.rotate-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(7, 10, 24, 0.96);
+  z-index: 9999;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.rotate-card {
+  width: 100%;
+  max-width: 320px;
+  padding: 22px 18px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.rotate-phone-icon {
+  font-size: 46px;
+  display: inline-block;
+  animation: rotatePhoneHint 2s ease-in-out infinite;
+}
+
+@keyframes rotatePhoneHint {
+  0%, 20% { transform: rotate(0deg); }
+  55%, 80% { transform: rotate(-90deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.rotate-card h2 {
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  color: var(--rpg-gold);
+}
+
+.rotate-card p {
+  font-size: 19px;
+  line-height: 1.3;
+  color: #dce6ff;
+}
+
+.rotate-skip-btn {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-family: var(--font-retro);
+  font-size: 17px;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+@media (max-width: 768px) and (orientation: portrait) {
+  body:not(.allow-portrait) .rotate-overlay {
+    display: flex;
+  }
+}
+
 /* =========================================================
-   MOBILE LANDSCAPE — GBA / Switch Side-by-Side Mode
+   MOBILE LANDSCAPE — Switch / GBA Fullscreen Console Mode
    ========================================================= */
-@media (max-height: 540px) and (orientation: landscape) {
+@media (orientation: landscape) and (max-height: 580px) {
   body {
     padding:
       max(4px, env(safe-area-inset-top))
-      max(8px, env(safe-area-inset-right))
+      max(10px, env(safe-area-inset-right))
       max(4px, env(safe-area-inset-bottom))
-      max(8px, env(safe-area-inset-left));
+      max(10px, env(safe-area-inset-left));
     overflow: hidden;
+    align-items: stretch;
   }
 
   #app-shell {
     max-width: 100vw;
-    height: 100dvh;
+    width: 100%;
+    height: calc(100dvh - 8px);
     gap: 4px;
+    justify-content: space-between;
   }
 
   #top-bar {
-    padding: 4px 10px;
+    padding: 3px 10px;
+    min-height: 32px;
+    flex-wrap: nowrap;
   }
 
   .brand-title {
-    font-size: 9px;
+    font-size: 8.5px;
   }
 
   .brand-sub {
@@ -1428,6 +1497,11 @@ kbd {
   .hud-btn {
     font-size: 11px;
     padding: 4px 7px;
+    height: 26px;
+    min-width: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   #game-stage {
@@ -1443,12 +1517,167 @@ kbd {
   #viewport-frame {
     height: 100%;
     width: auto;
-    max-width: calc(100vw - 260px);
+    max-width: calc(100vw - 270px);
     aspect-ratio: 672 / 480;
     border-width: 3px;
     z-index: 2;
   }
 
+  /* Compact in-canvas UI for ~320-380px landscape height */
+  #explore-hud {
+    top: 5px;
+    left: 5px;
+    right: 5px;
+  }
+
+  .hud-card {
+    width: 162px;
+    padding: 4px 7px;
+  }
+
+  .hud-hero-row {
+    font-size: 8px;
+    margin-bottom: 3px;
+  }
+
+  .bar-val,
+  .hud-meta-row,
+  #hud-quest-text {
+    font-size: 13px;
+  }
+
+  .hud-quest {
+    max-width: 175px;
+    padding: 4px 7px;
+  }
+
+  .quest-label {
+    font-size: 7px;
+  }
+
+  .title-emblem {
+    font-size: 26px;
+    margin-bottom: 4px;
+  }
+
+  .game-logo {
+    font-size: 14px;
+    margin-bottom: 4px;
+  }
+
+  .game-tagline {
+    font-size: 16px;
+    margin-bottom: 10px;
+  }
+
+  .title-menu {
+    min-width: 240px;
+    padding: 8px 12px;
+    gap: 5px;
+  }
+
+  .menu-choice {
+    font-size: 8px;
+    padding: 7px 10px;
+  }
+
+  .title-hint {
+    display: none;
+  }
+
+  #dialog-box {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    min-height: 76px;
+    padding: 10px 12px;
+  }
+
+  .dialog-speaker {
+    font-size: 7px;
+    top: -12px;
+  }
+
+  .dialog-text {
+    font-size: 17px;
+    line-height: 1.2;
+  }
+
+  #battle-ui {
+    padding: 6px;
+  }
+
+  #battle-top-bar {
+    width: 220px;
+    padding: 4px 8px;
+  }
+
+  #battle-enemy-info {
+    font-size: 8px;
+  }
+
+  #battle-enemy-hp-text {
+    font-size: 13px;
+  }
+
+  #battle-status-box {
+    padding: 6px 8px;
+  }
+
+  .battle-hero-header {
+    font-size: 8px;
+    margin-bottom: 3px;
+  }
+
+  .battle-message {
+    font-size: 15px;
+    min-height: 30px;
+    margin-top: 4px;
+    padding-top: 4px;
+  }
+
+  #battle-cmd-box {
+    padding: 6px;
+    min-height: 98px;
+  }
+
+  .cmd-btn {
+    font-size: 7.5px;
+    padding: 7px 5px;
+  }
+
+  .sub-cmd-list {
+    max-height: 86px;
+  }
+
+  .sub-cmd-btn {
+    font-size: 15px;
+    padding: 4px 6px;
+  }
+
+  .modal-overlay {
+    padding: 8px;
+  }
+
+  .pause-container,
+  .shop-container,
+  .help-container {
+    max-height: 100%;
+    height: 100%;
+    padding: 8px 10px;
+  }
+
+  .tab-btn {
+    font-size: 7px;
+    padding: 5px 6px;
+  }
+
+  .info-panel,
+  .help-section ul {
+    font-size: 16px;
+  }
+
+  /* Side-by-Side Handheld Controls (Left D-Pad, Right A/B) */
   #bottom-controls {
     position: absolute;
     inset: 0;
@@ -1456,8 +1685,9 @@ kbd {
     height: 100%;
     background: transparent;
     border: none;
-    padding: 0 8px;
+    padding: 0 6px;
     justify-content: center;
+    gap: 0;
     pointer-events: none;
     z-index: 5;
   }
@@ -1467,6 +1697,7 @@ kbd {
     max-width: none;
     justify-content: space-between;
     align-items: center;
+    padding: 0;
   }
 
   .dpad,
@@ -1485,19 +1716,40 @@ kbd {
     gap: 2px;
   }
 
+  .pad-btn {
+    font-size: 15px;
+    border-radius: 8px;
+    background: rgba(35, 45, 84, 0.92);
+  }
+
   .action-pads {
-    flex-direction: column-reverse;
-    gap: 10px;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
   }
 
   .action-circle {
     width: 56px;
     height: 56px;
+    font-size: 14px;
   }
 
-  .btn-a,
   .btn-b {
-    transform: none;
+    transform: translateY(18px);
+  }
+
+  .btn-b:active,
+  .btn-b.pressed {
+    transform: translateY(20px) scale(0.95);
+  }
+
+  .btn-a {
+    transform: translateY(-14px);
+  }
+
+  .btn-a:active,
+  .btn-a.pressed {
+    transform: translateY(-12px) scale(0.95);
   }
 }
 

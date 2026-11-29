@@ -69,6 +69,8 @@ window.RPG.Game = (function () {
     btnMenu: document.getElementById('btn-menu'),
     btnHelp: document.getElementById('btn-help'),
     btnFullscreen: document.getElementById('btn-fullscreen'),
+    btnForceLandscape: document.getElementById('btn-force-landscape'),
+    btnStayPortrait: document.getElementById('btn-stay-portrait'),
     touchDpad: document.getElementById('touch-dpad'),
     btnMobileMenu: document.getElementById('btn-mobile-menu'),
     btnMobileSave: document.getElementById('btn-mobile-save'),
@@ -1224,14 +1226,51 @@ window.RPG.Game = (function () {
       if (mode === 'help') closeHelp();
       else openHelp();
     });
+    async function enterLandscapeFullscreen() {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen?.();
+        }
+      } catch {
+        // Ignore if unsupported
+      }
+      try {
+        await screen.orientation?.lock?.('landscape');
+      } catch {
+        // Ignore if browser blocks orientation lock
+      }
+    }
+
     if (els.btnFullscreen) {
       els.btnFullscreen.addEventListener('click', () => {
         Audio.unlock();
         if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen?.().catch(() => {});
+          enterLandscapeFullscreen();
         } else {
           document.exitFullscreen?.().catch(() => {});
         }
+      });
+    }
+
+    if (els.btnForceLandscape) {
+      els.btnForceLandscape.addEventListener('click', async () => {
+        Audio.unlock();
+        Audio.sfx('confirm');
+        await enterLandscapeFullscreen();
+        // If device still stays portrait (e.g. iOS Safari), allow continuing cleanly
+        setTimeout(() => {
+          if (window.innerHeight > window.innerWidth) {
+            document.body.classList.add('allow-portrait');
+          }
+        }, 450);
+      });
+    }
+
+    if (els.btnStayPortrait) {
+      els.btnStayPortrait.addEventListener('click', () => {
+        Audio.unlock();
+        Audio.sfx('select');
+        document.body.classList.add('allow-portrait');
       });
     }
 
