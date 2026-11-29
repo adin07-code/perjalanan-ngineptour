@@ -12,19 +12,19 @@ window.RPG.Sprites = (function () {
   const TILE_RES = 64; // High-res smooth painted tiles
 
   const CHAR_FILES = {
-    knight_male: 'assets/chars/knight_male.png',
-    knight_female: 'assets/chars/knight_female.png',
-    elf_male: 'assets/chars/elf_male.png',
-    elf_female: 'assets/chars/elf_female.png',
-    ninja_male: 'assets/chars/ninja_male.png',
-    ninja_female: 'assets/chars/ninja_female.png',
-    mage_male: 'assets/chars/mage_male.png',
-    mage_female: 'assets/chars/mage_female.png',
-    npc_elder: 'assets/chars/npc_elder.png',
-    npc_merchant: 'assets/chars/npc_merchant.png',
-    npc_innkeeper: 'assets/chars/npc_innkeeper.png',
-    npc_guard: 'assets/chars/npc_guard.png',
-    npc_boss: 'assets/chars/npc_boss.png'
+    knight_male: 'assets/luna_chars/knight_male_front.png',
+    knight_female: 'assets/luna_chars/knight_female_front.png',
+    elf_male: 'assets/luna_chars/elf_male_front.png',
+    elf_female: 'assets/luna_chars/elf_female_front.png',
+    ninja_male: 'assets/luna_chars/ninja_male_front.png',
+    ninja_female: 'assets/luna_chars/ninja_female_front.png',
+    mage_male: 'assets/luna_chars/mage_male_front.png',
+    mage_female: 'assets/luna_chars/mage_female_front.png',
+    npc_elder: 'assets/luna_chars/npc_elder_front.png',
+    npc_merchant: 'assets/luna_chars/npc_merchant_front.png',
+    npc_innkeeper: 'assets/luna_chars/npc_innkeeper_front.png',
+    npc_guard: 'assets/luna_chars/npc_guard_front.png',
+    npc_boss: 'assets/luna_chars/npc_boss_front.png'
   };
 
   function getCharKey(style, heroClass = 'knight', gender = 'male') {
@@ -33,12 +33,16 @@ window.RPG.Sprites = (function () {
     return `npc_${style}`;
   }
 
-  function getCharImagePath(style, heroClass = 'knight', gender = 'male') {
+  function getCharImagePath(style, heroClass = 'knight', gender = 'male', pose = 'front') {
     const key = getCharKey(style, heroClass, gender);
-    return CHAR_FILES[key] || CHAR_FILES.knight_male;
+    if (key.startsWith('npc_')) {
+      return CHAR_FILES[key] || CHAR_FILES.npc_elder;
+    }
+    const safePose = ['front', 'side', 'back', 'attack'].includes(pose) ? pose : 'front';
+    return `assets/luna_chars/${key}_${safePose}.png`;
   }
 
-  // Preload all Luna Online chibi PNGs cleanly
+  // Preload all Luna Legacy front PNGs cleanly
   Object.entries(CHAR_FILES).forEach(([key, src]) => {
     const im = new Image();
     im.onload = () => {
@@ -47,7 +51,7 @@ window.RPG.Sprites = (function () {
         try { cb(); } catch {}
       });
     };
-    im.src = src + '?v=17';
+    im.src = src + '?v=21';
   });
 
   function onReady(cb) {

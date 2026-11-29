@@ -1023,9 +1023,14 @@ window.RPG.Game = (function () {
           <div>${q.desc}</div>
         </div>
         <div class="info-panel" style="margin-top:10px;">
-          <h4>PETA DUNIA NGINEPTOUR</h4>
-          <div>• <b>Desa Eldoria</b>: Toko, Penginapan, dan Tetua Aldric</div>
-          <div>• <b>Hutan Zamrud</b>: Utara Desa Eldoria (Monster Lv 1-3)</div>
+          <h4>PETA DUNIA NGINEPTOUR (BLUE LAND REGION)</h4>
+          <img
+            src="assets/world/world_map.jpg?v=21"
+            alt="Peta Dunia NginepTour"
+            style="width:100%; border-radius:6px; border:2px solid #ffd166; margin-bottom:8px; display:block;"
+          />
+          <div>• <b>Desa Eldoria (Alker Harbor)</b>: Toko, Penginapan &amp; Tetua Aldric</div>
+          <div>• <b>Hutan Zamrud</b>: Utara Desa Eldoria (Monster Lv 1–3)</div>
           <div>• <b>Gua Kristal</b>: Timur Hutan Zamrud (Kristal Cahaya &amp; Loot Langka)</div>
           <div>• <b>Kastil Kegelapan</b>: Utara Hutan Zamrud (Raja Iblis Malakor)</div>
         </div>

@@ -457,357 +457,72 @@ window.RPG.Renderer3D = (function () {
     return sp;
   }
 
-  // ---------- TRUE SCULPTED 3D LUNA ONLINE CHIBI CHARACTER ----------
+  // Preload & cache Luna Legacy multi-directional sprite & Alker Harbor building textures
+  const lunaTexCache = {};
+  let imgTexLoader = null;
+
+  function loadLunaTex(path) {
+    if (!imgTexLoader && window.THREE) imgTexLoader = new THREE.TextureLoader();
+    if (!lunaTexCache[path]) {
+      const tex = imgTexLoader.load(path + '?v=21');
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      lunaTexCache[path] = tex;
+    }
+    return lunaTexCache[path];
+  }
+
+  function getLunaPoseTex(style, heroClass, gender, pose) {
+    const p = window.RPG.Sprites && window.RPG.Sprites.getCharImagePath
+      ? window.RPG.Sprites.getCharImagePath(style, heroClass, gender, pose)
+      : 'assets/luna_chars/knight_male_front.png';
+    return loadLunaTex(p);
+  }
+
+  // ---------- LUNA LEGACY 4-DIRECTIONAL + ATTACK CHIBI RIG IN 3D WORLD ----------
   function createChibi3D(style, heroClass = 'knight', gender = 'male', labelText = '') {
     const isHero = style === 'hero' || !!HERO_PAL[style];
-    const pal = isHero
-      ? (HERO_PAL[style === 'hero' ? heroClass : style] || HERO_PAL.knight)
-      : (NPC_PAL[style] || NPC_PAL.elder);
-    const isFemale = (isHero && gender === 'female') || !!pal.female;
-
     const root = new THREE.Group();
-    const pelvis = new THREE.Group(); // moves up/down with walk bounce
+    const pelvis = new THREE.Group();
     root.add(pelvis);
 
-    const outfitMat = mat(pal.outfit, { roughness: pal.armorRough !== undefined ? pal.armorRough + 0.12 : 0.55, metalness: (pal.armorMetal || 0.1) * 0.65 });
-    const armorMat = mat(pal.armor, { roughness: pal.armorRough !== undefined ? pal.armorRough : 0.3, metalness: pal.armorMetal !== undefined ? pal.armorMetal : 0.45 });
-    const trimMat = mat(pal.outfitTrim, { roughness: 0.25, metalness: 0.65, emissive: pal.runeGlow || 0x000000, emissiveIntensity: pal.runeGlow ? 0.65 : 0 });
-    const bootMat = mat(pal.boot, { roughness: 0.45, metalness: (pal.armorMetal || 0.1) * 0.5 });
-    const skinMat = mat(pal.skin, { roughness: 0.55 });
-    const cloakMat = mat(pal.cloak, { roughness: 0.72, side: THREE.DoubleSide });
-    const hairMat = mat(pal.hair, { roughness: 0.42 });
-    const hairDarkMat = mat(pal.hairDark, { roughness: 0.52 });
+    // Preload front, side, back, attack textures for smooth instant switching!
+    const texFront = getLunaPoseTex(style, heroClass, gender, 'front');
+    const texSide = isHero ? getLunaPoseTex(style, heroClass, gender, 'side') : texFront;
+    const texBack = isHero ? getLunaPoseTex(style, heroClass, gender, 'back') : texFront;
+    const texAttack = isHero ? getLunaPoseTex(style, heroClass, gender, 'attack') : texFront;
 
-    // --- 1. ARTICULATED 3D LEGS & CUFFED FANTASY BOOTS ---
-    const makeLeg = (side) => {
-      const hip = new THREE.Group();
-      hip.position.set(side * 0.13, 0.42, 0);
-
-      const thigh = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.088, 0.078, 0.2, 12),
-        isFemale ? skinMat : outfitMat
-      );
-      thigh.position.y = -0.1;
-      thigh.castShadow = true;
-
-      const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.095, 0.22, 12), bootMat);
-      boot.position.y = -0.29;
-      boot.castShadow = true;
-
-      const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.022, 8, 14), trimMat);
-      cuff.rotation.x = Math.PI / 2;
-      cuff.position.y = -0.19;
-
-      const foot = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), bootMat);
-      foot.scale.set(1.0, 0.65, 1.35);
-      foot.position.set(0, -0.37, 0.04);
-
-      hip.add(thigh, boot, cuff, foot);
-      return hip;
-    };
-    const leftLeg = makeLeg(-1);
-    const rightLeg = makeLeg(1);
-    pelvis.add(leftLeg, rightLeg);
-
-    // --- 2. SCULPTED 3D CHIBI TORSO (LatheGeometry hourglass/armor!) ---
-    const torsoPts = isFemale
-      ? [
-          new THREE.Vector2(0.01, 0.0),
-          new THREE.Vector2(0.32, 0.02),
-          new THREE.Vector2(0.24, 0.18),
-          new THREE.Vector2(0.15, 0.28),
-          new THREE.Vector2(0.21, 0.44),
-          new THREE.Vector2(0.17, 0.54),
-          new THREE.Vector2(0.08, 0.57)
-        ]
-      : [
-          new THREE.Vector2(0.01, 0.0),
-          new THREE.Vector2(0.23, 0.02),
-          new THREE.Vector2(0.19, 0.2),
-          new THREE.Vector2(0.24, 0.44),
-          new THREE.Vector2(0.19, 0.55),
-          new THREE.Vector2(0.09, 0.58)
-        ];
-    const torsoGeo = new THREE.LatheGeometry(torsoPts, 18);
-    const torso = new THREE.Mesh(torsoGeo, outfitMat);
-    torso.position.y = 0.34;
-    torso.castShadow = true;
-    pelvis.add(torso);
-
-    // Chest armor plate + glowing Sunburst / Rune Crest (like Reference Image 2!)
-    const chestPlate = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 10), armorMat);
-    chestPlate.scale.set(1.08, 0.88, 0.76);
-    chestPlate.position.set(0, 0.72, 0.07);
-    pelvis.add(chestPlate);
-
-    if (pal.sunCrest || pal.runeGlow) {
-      const crestCol = pal.sunCrest || pal.runeGlow;
-      const crest = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.065, 0),
-        mat(crestCol, { emissive: crestCol, emissiveIntensity: 0.9, roughness: 0.2 })
-      );
-      crest.scale.set(1.1, 1.1, 0.35);
-      crest.position.set(0, 0.74, 0.23);
-      pelvis.add(crest);
-    }
-
-    const belt = new THREE.Mesh(new THREE.TorusGeometry(isFemale ? 0.17 : 0.21, 0.032, 8, 18), mat(0x472d1d));
-    belt.rotation.x = Math.PI / 2;
-    belt.position.y = 0.58;
-    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.08, 0.06), trimMat);
-    buckle.position.set(0, 0.58, isFemale ? 0.18 : 0.22);
-    pelvis.add(belt, buckle);
-
-    if (isFemale) {
-      const skirtRim = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.024, 8, 22), trimMat);
-      skirtRim.rotation.x = Math.PI / 2;
-      skirtRim.position.y = 0.36;
-      pelvis.add(skirtRim);
-    }
-
-    // Neck collar / red scarf
-    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.055, 10, 18), cloakMat);
-    scarf.rotation.x = Math.PI / 2;
-    scarf.position.y = 0.89;
-    pelvis.add(scarf);
-
-    // --- 3. 3D ANGEL WINGS (FEMALE) OR FLOWING 3D CAPE (MALE) ---
-    let leftWing = null;
-    let rightWing = null;
-    let cape = null;
-    if (isFemale) {
-      const makeWing = (side) => {
-        const wGrp = new THREE.Group();
-        wGrp.position.set(side * 0.12, 0.76, -0.18);
-        const wMat = mat(0xffffff, { emissive: 0xdbeeff, emissiveIntensity: 0.25, roughness: 0.4 });
-        for (let i = 0; i < 4; i++) {
-          const feather = new THREE.Mesh(new THREE.SphereGeometry(0.14 - i * 0.015, 10, 8), wMat);
-          feather.scale.set(2.2 - i * 0.22, 0.55, 0.22);
-          feather.position.set(side * (0.24 + i * 0.04), 0.12 - i * 0.1, -i * 0.02);
-          feather.rotation.z = side * (0.35 - i * 0.22);
-          wGrp.add(feather);
-        }
-        return wGrp;
-      };
-      leftWing = makeWing(-1);
-      rightWing = makeWing(1);
-      pelvis.add(leftWing, rightWing);
-    } else {
-      const capePivot = new THREE.Group();
-      capePivot.position.set(0, 0.86, -0.16);
-      const capeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.54, 0.04), cloakMat);
-      capeMesh.position.set(0, -0.26, -0.04);
-      capeMesh.rotation.x = 0.22;
-      capeMesh.castShadow = true;
-      capePivot.add(capeMesh);
-      pelvis.add(capePivot);
-      cape = capePivot;
-    }
-
-    // --- 4. ARTICULATED 3D ARMS, PAULDRONS & 3D WEAPON ---
-    const makeArm = (side, withWeapon) => {
-      const shoulder = new THREE.Group();
-      shoulder.position.set(side * 0.27, 0.81, 0);
-
-      // Rounded armored shoulder pauldron with gold rim
-      const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), armorMat);
-      pauldron.scale.set(1.1, 0.85, 1.05);
-      const pTrim = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.018, 6, 14), trimMat);
-      pTrim.rotation.x = Math.PI / 2;
-      pTrim.position.y = -0.02;
-      shoulder.add(pauldron, pTrim);
-
-      const armMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.06, 0.26, 10), outfitMat);
-      armMesh.position.y = -0.16;
-      armMesh.castShadow = true;
-
-      const glove = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 10), mat(0x5c4033));
-      glove.position.y = -0.3;
-      shoulder.add(armMesh, glove);
-
-      if (withWeapon && pal.weapon) {
-        const wep = new THREE.Group();
-        wep.position.set(0, -0.31, 0.08);
-        wep.rotation.x = Math.PI / 2.2;
-        if (pal.weapon === 'staff') {
-          const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.05, 8), mat(0x7d4c25));
-          rod.position.y = 0.3;
-          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.022, 8, 16), trimMat);
-          ring.position.y = 0.86;
-          const orb = new THREE.Mesh(
-            new THREE.SphereGeometry(0.095, 12, 12),
-            mat(0xff70a6, { emissive: 0xff4d94, emissiveIntensity: 0.9, roughness: 0.15 })
-          );
-          orb.position.y = 0.86;
-          wep.add(rod, ring, orb);
-        } else {
-          const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.2, 8), mat(0x4a2c16));
-          const guard = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.055, 0.07), trimMat);
-          guard.position.y = 0.1;
-          const bCol = pal.weapon === 'crystal' ? 0x72f7df : pal.weapon === 'blade' ? 0xe0e8f5 : 0xcde2ff;
-          const bEmissive = pal.weapon === 'crystal' ? 0x00b4d8 : 0x2a528a;
-          const blade = new THREE.Mesh(
-            new THREE.BoxGeometry(0.095, 0.72, 0.028),
-            mat(bCol, { metalness: 0.6, roughness: 0.18, emissive: bEmissive, emissiveIntensity: 0.35 })
-          );
-          blade.position.y = 0.48;
-          const tip = new THREE.Mesh(
-            new THREE.ConeGeometry(0.055, 0.18, 4),
-            mat(bCol, { metalness: 0.6, roughness: 0.18, emissive: bEmissive, emissiveIntensity: 0.35 })
-          );
-          tip.rotation.y = Math.PI / 4;
-          tip.position.y = 0.93;
-          wep.add(grip, guard, blade, tip);
-        }
-        shoulder.add(wep);
-      }
-      return shoulder;
-    };
-    const leftArm = makeArm(-1, false);
-    const rightArm = makeArm(1, isHero || !!pal.weapon);
-    pelvis.add(leftArm, rightArm);
-
-    // --- 5. SCULPTED 3D LUNA ONLINE CHIBI HEAD & CURVED ANIME FACE ---
-    const headGrp = new THREE.Group();
-    headGrp.position.y = 1.24;
-
-    // Soft slightly oval cute chibi head
-    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.36, 24, 20), skinMat);
-    headMesh.scale.set(1.04, 0.98, 0.98);
-    headMesh.castShadow = true;
-    headGrp.add(headMesh);
-
-    // Curved Anime Face Decal wrapping seamlessly over the front of the 3D head!
-    const faceTex = getFaceDecalTexture(pal.eyeHex, pal.eyeSub, isFemale, !!pal.horns);
-    const facePatch = new THREE.Mesh(
-      new THREE.SphereGeometry(0.368, 20, 16, -Math.PI * 0.36, Math.PI * 0.72, Math.PI * 0.24, Math.PI * 0.56),
-      new THREE.MeshBasicMaterial({ map: faceTex, transparent: true, depthWrite: false })
+    // Soft dark ground contact shadow
+    const shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(0.46, 20),
+      new THREE.MeshBasicMaterial({ color: 0x0a1426, transparent: true, opacity: 0.34, depthWrite: false })
     );
-    facePatch.rotation.y = Math.PI / 2; // Center patch directly on +Z front face!
-    facePatch.scale.set(1.04, 0.98, 0.98);
-    headGrp.add(facePatch);
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.03;
+    root.add(shadow);
 
-    // Soft sculpted Elder Beard (rounded curved cloud, NEVER a sharp beak cone!)
-    if (pal.beard) {
-      const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), hairMat);
-      b1.scale.set(1.3, 0.95, 0.7);
-      b1.position.set(0, -0.24, 0.25);
-      const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), hairMat);
-      b2.position.set(-0.11, -0.2, 0.24);
-      const b3 = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), hairMat);
-      b3.position.set(0.11, -0.2, 0.24);
-      headGrp.add(b1, b2, b3);
-    }
-
-    // Sculpted 3D Anime Hair (smooth layered volume + curved side locks + soft parted bangs!)
-    const crown = new THREE.Mesh(
-      new THREE.SphereGeometry(0.395, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.55),
-      hairMat
-    );
-    crown.scale.set(1.06, 1.0, 1.04);
-    crown.position.set(0, 0.04, -0.02);
-    crown.rotation.x = -0.2;
-    crown.castShadow = true;
-    headGrp.add(crown);
-
-    // Back hair volume
-    const backHair = new THREE.Mesh(new THREE.SphereGeometry(0.385, 18, 14), hairDarkMat);
-    backHair.scale.set(1.04, 1.05, 0.92);
-    backHair.position.set(0, -0.02, -0.11);
-    headGrp.add(backHair);
-
-    // Smooth curved side-locks framing the anime cheeks
-    [-1, 1].forEach((side) => {
-      const lock = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), hairMat);
-      lock.scale.set(0.75, 1.9, 0.8);
-      lock.position.set(side * 0.34, -0.04, 0.1);
-      lock.rotation.z = side * 0.14;
-      headGrp.add(lock);
-    });
-
-    // Soft sculpted curved anime bangs (ellipsoid petals, NOT sharp cones!)
-    [-0.18, -0.07, 0.06, 0.18].forEach((bx, idx) => {
-      const bang = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), idx % 2 ? hairMat : hairDarkMat);
-      bang.scale.set(0.95, 1.45, 0.55);
-      bang.position.set(bx, 0.2, 0.31 - Math.abs(bx) * 0.25);
-      bang.rotation.z = bx * -0.9;
-      bang.rotation.x = 0.25;
-      headGrp.add(bang);
-    });
-
-    // Female bouncy 3D Twin-Tails + Ribbons!
-    let leftTail = null;
-    let rightTail = null;
-    if (isFemale) {
-      const makeTail = (side) => {
-        const pivot = new THREE.Group();
-        pivot.position.set(side * 0.37, 0.16, -0.04);
-        const upper = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 12), hairMat);
-        upper.scale.set(0.95, 1.55, 0.95);
-        upper.position.set(side * 0.08, -0.14, 0);
-        upper.rotation.z = side * 0.25;
-        const lower = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), hairDarkMat);
-        lower.scale.set(0.85, 1.65, 0.85);
-        lower.position.set(side * 0.14, -0.36, 0);
-        lower.rotation.z = side * 0.18;
-        const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.03, 8, 14), cloakMat);
-        ribbon.rotation.y = Math.PI / 2;
-        pivot.add(upper, lower, ribbon);
-        return pivot;
-      };
-      leftTail = makeTail(-1);
-      rightTail = makeTail(1);
-      headGrp.add(leftTail, rightTail);
-    }
-
-    // Pointed Elf Ears
-    if (pal.elf) {
-      [-1, 1].forEach((side) => {
-        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.24, 8), skinMat);
-        ear.position.set(side * 0.41, -0.04, 0.02);
-        ear.rotation.z = -side * (Math.PI / 2.15);
-        headGrp.add(ear);
-      });
-    }
-
-    // Boss Demon Horns
-    if (pal.horns) {
-      [-1, 1].forEach((side) => {
-        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.36, 10), mat(0xff0054, { emissive: 0x8a002b, emissiveIntensity: 0.45 }));
-        horn.position.set(side * 0.24, 0.36, 0.04);
-        horn.rotation.z = -side * 0.45;
-        headGrp.add(horn);
-      });
-    }
-
-    // Elder Topknot Bun (Reference Image 1 Top-Left) & Innkeeper White Headband (Top-Middle)
-    if (pal.topknot) {
-      const bun = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), hairMat);
-      bun.position.set(0, 0.44, -0.04);
-      const tie = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.024, 8, 14), trimMat);
-      tie.rotation.x = Math.PI / 2;
-      tie.position.set(0, 0.37, -0.04);
-      headGrp.add(bun, tie);
-    }
-    if (pal.headband) {
-      const band = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.045, 8, 24, Math.PI * 1.1), mat(0xffffff, { roughness: 0.6 }));
-      band.position.set(0, 0.14, 0.04);
-      band.rotation.z = -0.05;
-      headGrp.add(band);
-    }
-
-    pelvis.add(headGrp);
-
-    // Subtle ground aura ring under Hero
+    // Subtle golden selection ring under Hero
     if (style === 'hero') {
       const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.42, 0.52, 24),
-        new THREE.MeshBasicMaterial({ color: 0xffdf6b, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })
+        new THREE.RingGeometry(0.45, 0.55, 28),
+        new THREE.MeshBasicMaterial({ color: 0xffdf6b, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false })
       );
       ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.03;
+      ring.position.y = 0.04;
       root.add(ring);
     }
+
+    // Main HD-2.5D Luna Legacy Sprite
+    const baseSize = style === 'boss' ? 2.35 : 1.88;
+    const spMat = new THREE.SpriteMaterial({
+      map: texFront,
+      transparent: true,
+      alphaTest: 0.06
+    });
+    const sp = new THREE.Sprite(spMat);
+    sp.scale.set(baseSize, baseSize, 1);
+    sp.position.y = baseSize * 0.49;
+    pelvis.add(sp);
 
     // Floating 3D blue Quest Crystal above Elder Aldric
     let questGem = null;
@@ -817,27 +532,35 @@ window.RPG.Renderer3D = (function () {
         mat(0x80ffdb, { emissive: 0x00b4d8, emissiveIntensity: 0.9, roughness: 0.15 })
       );
       questGem.scale.set(0.7, 1.4, 0.7);
-      questGem.position.set(0, 2.28, 0);
+      questGem.position.set(0, baseSize + 0.56, 0);
       root.add(questGem);
     }
 
     if (labelText) {
       const label = makeLabelSprite(labelText, isHero ? '#ffe699' : (style === 'boss' ? '#ff758f' : '#e6f2ff'));
-      label.position.set(0, 1.96, 0);
+      label.position.set(0, baseSize + 0.22, 0);
       root.add(label);
     }
 
     root.userData = {
-      pelvis, headGrp, leftArm, rightArm, leftLeg, rightLeg,
-      cape, leftWing, rightWing, leftTail, rightTail, questGem,
-      swingTimer: 0
+      isLunaRig: true,
+      pelvis,
+      sprite: sp,
+      baseSize,
+      texFront,
+      texSide,
+      texBack,
+      texAttack,
+      questGem,
+      swingTimer: 0,
+      lastDir: 'down'
     };
     tryAttachGLB(root, pelvis, style, heroClass, gender);
     return root;
   }
 
-  // ---------- REAL 3D ARTICULATED ANIMATIONS (WALK, IDLE, SWORD SLASH, CAST) ----------
-  function animateChibi(chibi, walking, time, action = null) {
+  // ---------- 4-DIR WALKING, BACK VIEW, SIDE VIEW & ATTACK POSE ANIMATION ----------
+  function animateChibi(chibi, walking, time, action = null, dir = null) {
     if (!chibi || !chibi.userData) return;
     const u = chibi.userData;
     if (u.glbMixer) {
@@ -846,98 +569,77 @@ window.RPG.Renderer3D = (function () {
 
     if (u.questGem) {
       u.questGem.rotation.y += 0.05;
-      u.questGem.position.y = 2.28 + Math.sin(time * 0.1) * 0.08;
+      u.questGem.position.y = u.baseSize + 0.56 + Math.sin(time * 0.1) * 0.08;
     }
 
-    // Wing & twin-tail secondary motion
-    if (u.leftWing && u.rightWing) {
-      const flap = Math.sin(time * (walking ? 0.25 : 0.1)) * (walking ? 0.28 : 0.14);
-      u.leftWing.rotation.y = 0.2 + flap;
-      u.rightWing.rotation.y = -0.2 - flap;
-    }
-    if (u.leftTail && u.rightTail) {
-      const sway = Math.sin(time * (walking ? 0.3 : 0.08)) * (walking ? 0.18 : 0.06);
-      u.leftTail.rotation.z = sway;
-      u.rightTail.rotation.z = -sway;
-    }
-
-    // Sword Attack / Slash Animation (works in BOTH Battle & Exploration!)
-    if ((action && action.type === 'slash') || u.swingTimer > 0) {
-      const p = action && action.type === 'slash'
-        ? 1 - action.timer / action.duration
-        : 1 - u.swingTimer / 16;
+    if (u.isLunaRig) {
+      if (dir) u.lastDir = dir;
+      const curDir = u.lastDir || 'down';
+      const isAttacking = (action && (action.type === 'slash' || action.type === 'cast' || action.type === 'jumpslam')) || u.swingTimer > 0;
       if (u.swingTimer > 0) u.swingTimer--;
 
-      if (p < 0.35) {
-        // Wind-up: raise sword arm high overhead
-        const k = p / 0.35;
-        u.rightArm.rotation.x = -2.4 * k;
-        u.rightArm.rotation.z = -0.35 * k;
-        u.pelvis.rotation.y = -0.35 * k;
+      let targetTex = u.texFront;
+      let flipX = 1;
+
+      if (isAttacking) {
+        targetTex = u.texAttack;
+        flipX = curDir === 'left' ? -1 : 1;
+      } else if (curDir === 'up') {
+        targetTex = u.texBack;
+      } else if (curDir === 'left') {
+        targetTex = u.texSide;
+        flipX = 1;
+      } else if (curDir === 'right') {
+        targetTex = u.texSide;
+        flipX = -1;
       } else {
-        // Sweeping diagonal slash follow-through!
-        const k = Math.min(1, (p - 0.35) / 0.45);
-        u.rightArm.rotation.x = -2.4 + 3.2 * k;
-        u.rightArm.rotation.z = -0.35 + 0.65 * k;
-        u.pelvis.rotation.y = -0.35 + 0.85 * k;
+        targetTex = u.texFront;
       }
-      u.leftArm.rotation.x = -0.4;
+
+      if (u.sprite.material.map !== targetTex) {
+        u.sprite.material.map = targetTex;
+        u.sprite.material.needsUpdate = true;
+      }
+
+      if (isAttacking) {
+        const s = Math.sin(time * 0.65);
+        u.pelvis.position.y = 0.08 + Math.abs(s) * 0.1;
+        u.sprite.material.rotation = flipX * -0.14;
+        u.sprite.scale.set(flipX * u.baseSize * 1.12, u.baseSize * 1.06, 1);
+      } else if (walking) {
+        const s = Math.sin(time * 0.36);
+        u.pelvis.position.y = Math.abs(s) * 0.14;
+        u.sprite.material.rotation = s * 0.095;
+        u.sprite.scale.set(
+          flipX * u.baseSize * (1 + Math.abs(s) * 0.035),
+          u.baseSize * (1 - Math.abs(s) * 0.035),
+          1
+        );
+      } else {
+        const breath = Math.sin(time * 0.075);
+        u.pelvis.position.y = 0;
+        u.sprite.material.rotation *= 0.8;
+        u.sprite.scale.set(flipX * u.baseSize, u.baseSize * (1 + breath * 0.02), 1);
+      }
       return;
-    }
-
-    // Magic Cast Animation (raise both arms & glow!)
-    if (action && action.type === 'cast') {
-      const pulse = Math.sin(time * 0.4) * 0.15;
-      u.rightArm.rotation.x = -2.2 + pulse;
-      u.leftArm.rotation.x = -2.0 - pulse;
-      u.rightArm.rotation.z = -0.25;
-      u.leftArm.rotation.z = 0.25;
-      u.pelvis.position.y = 0.08 + Math.abs(pulse) * 0.1;
-      u.pelvis.rotation.y *= 0.85;
-      return;
-    }
-
-    // Reset arm Z & torso twist smoothly
-    u.rightArm.rotation.z *= 0.8;
-    u.leftArm.rotation.z *= 0.8;
-    u.pelvis.rotation.y *= 0.8;
-
-    if (walking) {
-      const s = Math.sin(time * 0.32);
-      u.leftLeg.rotation.x = s * 0.72;
-      u.rightLeg.rotation.x = -s * 0.72;
-      u.leftArm.rotation.x = -s * 0.62;
-      u.rightArm.rotation.x = s * 0.62;
-      u.pelvis.position.y = Math.abs(s) * 0.09;
-      u.pelvis.rotation.z = s * 0.05;
-      if (u.cape) u.cape.rotation.x = 0.35 + Math.abs(s) * 0.22;
-    } else {
-      const breath = Math.sin(time * 0.07);
-      u.leftLeg.rotation.x *= 0.78;
-      u.rightLeg.rotation.x *= 0.78;
-      u.leftArm.rotation.x = breath * 0.07;
-      u.rightArm.rotation.x = -breath * 0.07;
-      u.pelvis.position.y = breath * 0.025;
-      u.pelvis.rotation.z *= 0.8;
-      u.headGrp.rotation.y = Math.sin(time * 0.03) * 0.07;
-      if (u.cape) u.cape.rotation.x = 0.12 + breath * 0.05;
     }
   }
 
   // Trigger a snappy 3D sword slash right in the Overworld!
   function triggerWorldSlash() {
     if (!ready || currentMode !== 'world' || !worldHero) return;
-    worldHero.userData.swingTimer = 16;
+    worldHero.userData.swingTimer = 18;
 
+    const dirAngle = dirToAngle(worldHero.userData.lastDir || 'down');
     const arc = new THREE.Mesh(
-      new THREE.RingGeometry(0.55, 0.92, 18, 1, -0.7, 1.9),
-      new THREE.MeshBasicMaterial({ color: 0x80ffdb, transparent: true, opacity: 0.9, side: THREE.DoubleSide })
+      new THREE.RingGeometry(0.55, 1.05, 18, 1, -0.8, 2.2),
+      new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.92, side: THREE.DoubleSide })
     );
     arc.rotation.x = -Math.PI / 2;
-    arc.rotation.z = worldHero.rotation.y - Math.PI / 2;
-    arc.position.set(worldHero.position.x, 0.78, worldHero.position.z);
+    arc.rotation.z = dirAngle - Math.PI / 2;
+    arc.position.set(worldHero.position.x, 0.85, worldHero.position.z);
     activeGroup.add(arc);
-    worldEffects.push({ mesh: arc, life: 14, maxLife: 14 });
+    worldEffects.push({ mesh: arc, life: 16, maxLife: 16 });
   }
 
   // ---------- 3D MONSTER & BOSS MODELS ----------
@@ -1226,6 +928,8 @@ window.RPG.Renderer3D = (function () {
     const lavaMat = mat(0xff4d00, { emissive: 0xd93800, emissiveIntensity: 0.85, roughness: 0.4 });
     const carpetMat = mat(0xa81622, { roughness: 0.82 });
     let fountainBuilt = false;
+    let shopBuilt = false;
+    let innBuilt = false;
 
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
@@ -1261,41 +965,20 @@ window.RPG.Renderer3D = (function () {
           const tree = createLunaTree3D(0.95 + ((x * 7 + y * 13) % 3) * 0.08);
           tree.position.set(x, 0, y);
           activeGroup.add(tree);
-        } else if (ch === 'R' || ch === 'B') {
-          // Cute Fantasy Wooden Shop / Cottage Roof with timber ridge & lantern (Reference Image 1!)
-          const roof = new THREE.Mesh(new THREE.ConeGeometry(0.84, 0.92, 4), mat(ch === 'R' ? 0x9e3238 : 0x5c4299, { roughness: 0.65 }));
-          roof.rotation.y = Math.PI / 4;
-          roof.position.set(x, 1.92, y); roof.castShadow = true;
-          const base = new THREE.Mesh(new THREE.BoxGeometry(1, 1.48, 1), mat(0x9e6a40, { roughness: 0.8 }));
-          base.position.set(x, 0.74, y); base.castShadow = true;
-          const beam = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.14, 1.06), mat(0x5c371d));
-          beam.position.set(x, 1.46, y);
-          activeGroup.add(base, beam, roof);
-          if (ch === 'R') {
-            // Striped shop canopy awning + wooden barrel!
-            const awning = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.12, 0.55), mat(0xc93b42));
-            awning.position.set(x, 1.08, y + 0.62);
-            awning.rotation.x = 0.25;
-            activeGroup.add(awning);
-          }
-        } else if (ch === 'H' || ch === 'D') {
-          const wall = new THREE.Mesh(new THREE.BoxGeometry(1, 1.48, 1), mat(0xdecba8, { roughness: 0.8 }));
-          wall.position.set(x, 0.74, y); wall.castShadow = true;
-          // Timber corner pillars
-          const trim = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.12, 1.04), mat(0x6b4022));
-          trim.position.set(x, 1.44, y);
-          activeGroup.add(wall, trim);
-          const feat = new THREE.Mesh(
-            new THREE.BoxGeometry(ch === 'D' ? 0.48 : 0.44, ch === 'D' ? 0.88 : 0.44, 0.08),
-            ch === 'D' ? mat(0x6b3f1e) : mat(0xffd666, { emissive: 0xe89b1a, emissiveIntensity: 0.6 })
-          );
-          feat.position.set(x, ch === 'D' ? 0.44 : 0.82, y + 0.5);
-          activeGroup.add(feat);
-          if (ch === 'D') {
-            // Cute wooden crate next to doorway (Reference Image 1!)
-            const crate = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.32), mat(0x9c6234));
-            crate.position.set(x + 0.42, 0.16, y + 0.68);
-            activeGroup.add(crate);
+        } else if (ch === 'R' || ch === 'B' || ch === 'H' || ch === 'D') {
+          // Render the exact illustrated Alker Harbor Weapon Shop & Guild Hall!
+          if (ch === 'R' && !shopBuilt) {
+            shopBuilt = true;
+            const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: loadLunaTex('assets/world/weapon_shop.png'), transparent: true, alphaTest: 0.06 }));
+            sp.scale.set(4.1, 4.1, 1);
+            sp.position.set(x + 1.0, 2.0, y + 0.5);
+            activeGroup.add(sp);
+          } else if (ch === 'B' && !innBuilt) {
+            innBuilt = true;
+            const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: loadLunaTex('assets/world/guild_hall.png'), transparent: true, alphaTest: 0.06 }));
+            sp.scale.set(4.2, 4.2, 1);
+            sp.position.set(x + 1.0, 2.05, y + 0.5);
+            activeGroup.add(sp);
           }
         } else if (ch === 'F') {
           const m = new THREE.Mesh(tileBox, cobbleMat);
@@ -1303,20 +986,10 @@ window.RPG.Renderer3D = (function () {
           activeGroup.add(m);
           if (!fountainBuilt) {
             fountainBuilt = true;
-            // Single grand tiered sandstone fantasy fountain spanning (9,7)-(10,7)!
-            const fx = x + 0.5;
-            const basin = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.42, 20), mat(0x9ea8b8));
-            basin.position.set(fx, 0.21, y); basin.castShadow = true;
-            const water = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.84, 0.45, 20), waterMat);
-            water.position.set(fx, 0.23, y);
-            const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.85, 12), mat(0xadb7c7));
-            pillar.position.set(fx, 0.65, y);
-            const topBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.24, 0.22, 16), mat(0x9ea8b8));
-            topBowl.position.set(fx, 1.08, y);
-            const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), mat(0x80ffdb, { emissive: 0x38bdf8, emissiveIntensity: 0.75 }));
-            gem.position.set(fx, 1.48, y);
-            activeGroup.add(basin, water, pillar, topBowl, gem);
-            worldAnimObjs.push({ mesh: gem, type: 'spin' });
+            const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: loadLunaTex('assets/world/fountain.png'), transparent: true, alphaTest: 0.06 }));
+            sp.scale.set(2.55, 2.55, 1);
+            sp.position.set(x + 0.5, 1.25, y);
+            activeGroup.add(sp);
           }
         } else if (ch === 'S') {
           const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.75, 8), mat(0x6b4226));
@@ -1431,14 +1104,9 @@ window.RPG.Renderer3D = (function () {
       c3d.userData.lidPivot.rotation.x += (target - c3d.userData.lidPivot.rotation.x) * 0.2;
     });
 
-    // Smooth 360° 3D rotation toward walk direction + real 3D walking stride!
+    // Smooth 4-directional Luna Legacy pose switching + walk stride!
     worldHero.position.set(pxTile, 0, pyTile);
-    const targetA = dirToAngle(state.dir);
-    let diff = targetA - worldHero.rotation.y;
-    while (diff > Math.PI) diff -= Math.PI * 2;
-    while (diff < -Math.PI) diff += Math.PI * 2;
-    worldHero.rotation.y += diff * 0.28;
-    animateChibi(worldHero, walking, tick);
+    animateChibi(worldHero, walking, tick, null, state.dir);
 
     heroPointLight.position.set(pxTile, 2.2, pyTile);
 
@@ -1881,7 +1549,7 @@ window.RPG.Renderer3D = (function () {
     const animObj = battleAnim.timer > 0
       ? { type: battleAnim.type === 'jumpslam' ? 'slash' : battleAnim.type, timer: battleAnim.timer, duration: battleAnim.duration }
       : null;
-    animateChibi(battleHero, dash > 0.25 && !animObj, tick, animObj);
+    animateChibi(battleHero, dash > 0.25 && !animObj, tick, animObj, 'right');
 
     if (battleSlashArc) {
       battleSlashArc.rotation.z += 0.28;
