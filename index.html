@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <link rel="stylesheet" href="css/style.css?v=23" />
+  <link rel="stylesheet" href="css/style.css?v=24" />
 </head>
 <body>
   <!-- Mobile Portrait Rotate Prompt (encourages horizontal / landscape play) -->
@@ -96,18 +96,28 @@
         </div>
 
         <!-- Title Screen Overlay -->
-        <div id="title-screen" class="overlay-screen">
-          <div class="title-emblem">⚔️</div>
-          <h1 class="game-logo">PERJALANAN NGINEPTOUR</h1>
-          <p class="game-tagline">Petualangan Klasik Kristal Cahaya</p>
-          <div class="title-menu rpg-box">
+        <div id="title-screen" class="overlay-screen title-art-screen">
+          <div class="title-sparkles" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="title-petals" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <h1 class="sr-only">PERJALANAN NGINEPTOUR Classic — Petualangan Klasik Kristal Cahaya</h1>
+          <div class="title-icon-bar">
+            <button type="button" id="btn-title-audio" class="title-icon-btn" title="Suara">🔊</button>
+            <button type="button" id="btn-title-load" class="title-icon-btn" title="Lanjutkan Simpanan">💾</button>
+            <button type="button" id="btn-title-help-icon" class="title-icon-btn" title="Panduan">?</button>
+            <button type="button" id="btn-title-fullscreen" class="title-icon-btn" title="Layar Penuh">⛶</button>
+          </div>
+          <div class="title-menu">
+            <span class="title-menu-gem" aria-hidden="true">✦</span>
             <button id="btn-new-game" class="menu-choice active">▶ MULAI PETUALANGAN BARU</button>
             <button id="btn-continue" class="menu-choice" disabled>▶ LANJUTKAN PERMAINAN</button>
             <button id="btn-title-help" class="menu-choice">▶ PANDUAN &amp; KONTROL</button>
             <button id="btn-delete-save" class="menu-choice menu-danger hidden">▶ HAPUS SIMPANAN</button>
             <button id="btn-exit-game" class="menu-choice">▶ KELUAR GAME</button>
           </div>
-          <p class="title-hint">Gunakan Arrow / WASD untuk bergerak • ENTER / SPACE / Z untuk interaksi</p>
         </div>
 
         <!-- Dialog Box -->

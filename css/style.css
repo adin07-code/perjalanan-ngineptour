@@ -178,6 +178,59 @@ body {
   display: none !important;
 }
 
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.title-icon-bar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  gap: 6px;
+  z-index: 5;
+}
+
+.title-icon-btn {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  color: #eef4ff;
+  background: linear-gradient(180deg, rgba(37, 59, 135, 0.92), rgba(16, 30, 82, 0.95));
+  border: 2px solid #9bd4ff;
+  border-radius: 6px;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  transition: transform 0.1s ease, border-color 0.12s ease;
+}
+
+.title-icon-btn:hover,
+.title-icon-btn:active {
+  border-color: var(--rpg-gold);
+  transform: translateY(-1px);
+}
+
+.title-menu-gem {
+  display: block;
+  text-align: center;
+  color: var(--rpg-gold);
+  font-size: 14px;
+  margin-bottom: 2px;
+  text-shadow: 0 0 8px rgba(255, 209, 102, 0.8);
+}
+
 /* ---------- Luna Online Glossy Sapphire RPG Box ---------- */
 .rpg-box {
   background: linear-gradient(180deg, rgba(28, 76, 166, 0.92) 0%, rgba(12, 29, 79, 0.95) 100%);
@@ -1383,7 +1436,20 @@ kbd {
 
   /* Title Screen scaling */
   .overlay-screen {
-    padding: 12px;
+    padding: 46px 10px 10px;
+    justify-content: flex-end;
+  }
+
+  .title-icon-bar {
+    top: 6px;
+    right: 6px;
+    gap: 4px;
+  }
+
+  .title-icon-btn {
+    width: 30px;
+    height: 30px;
+    font-size: 11px;
   }
 
   .title-emblem {
@@ -1404,14 +1470,17 @@ kbd {
   .title-menu {
     min-width: 0;
     width: 100%;
-    max-width: 280px;
-    padding: 10px 12px;
-    gap: 6px;
+    max-width: 290px;
+    padding: 8px 10px;
+    gap: 5px;
+    background: linear-gradient(180deg, rgba(20, 48, 118, 0.88), rgba(10, 22, 62, 0.94));
+    border: 2px solid #9bd4ff;
+    border-radius: 10px;
   }
 
   .menu-choice {
     font-size: 8px;
-    padding: 9px 10px;
+    padding: 8px 10px;
   }
 
   .title-hint {
