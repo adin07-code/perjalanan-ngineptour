@@ -113,7 +113,8 @@ window.RPG.Renderer3D = (function () {
     }
   };
 
-  // Optional GLTF/GLB Custom 3D Model Support (drop Meshy.ai / Tripo3D .glb into assets/models/)
+  // Optional GLTF/GLB Custom 3D Model Support (set to true when custom .glb files are placed in assets/models/)
+  const ENABLE_CUSTOM_GLB = false;
   const glbCache = {};
   const activeMixers = [];
   let gltfLoader = null;
@@ -125,7 +126,7 @@ window.RPG.Renderer3D = (function () {
   }
 
   function tryAttachGLB(root, proceduralPelvis, style, heroClass, gender) {
-    if (!window.THREE || !THREE.GLTFLoader) return;
+    if (!ENABLE_CUSTOM_GLB || !window.THREE || !THREE.GLTFLoader) return;
     const key = getModelKey(style, heroClass, gender);
     if (glbCache[key] === 'missing') return;
     if (!gltfLoader) gltfLoader = new THREE.GLTFLoader();
